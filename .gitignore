@@ -5,10 +5,13 @@ Thumbs.db
 .idea/
 *.log
 
-# Environment secrets
+# Environment secrets & setup artifacts
 .env
 .env.local
 backend/.env
+backend/.setup-token
+backend/vendor.zip
+vendor.zip
 frontend/.env
 frontend/.env.local
 

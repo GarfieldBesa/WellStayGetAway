@@ -34,38 +34,20 @@ This project is pre-configured for **Single-Domain GoDaddy Shared Hosting** (`ht
 
 ---
 
-## Step 4: One-Time Backend Setup (cPanel Terminal / SSH)
-Open **cPanel → Terminal** and run:
+## Step 4: Browser Setup Installer (No Terminal / SSH Required!)
 
-```bash
-cd ~/public_html/backend
+Since GoDaddy shared hosting plans often do not include cPanel Terminal, use the built-in browser installer at **`https://wellstaygetaway.com/setup.php`**:
 
-# 1. Install PHP dependencies (production only)
-composer install --no-dev --optimize-autoloader
-
-# 2. Create production .env file
-cp .env.production.example .env
-php artisan key:generate
-```
-
-Now open `public_html/backend/.env` in **cPanel File Manager → Edit** and fill in your MySQL values from Step 2:
-```env
-DB_DATABASE=your_cpanel_db_name
-DB_USERNAME=your_cpanel_db_user
-DB_PASSWORD="your_cpanel_db_password"
-```
-
-Then run migrations, seed your Admin account (`MaryAnnMendoza`), and optimize caches in **cPanel → Terminal**:
-
-```bash
-cd ~/public_html/backend
-php artisan migrate --seed --force
-php artisan config:cache
-php artisan route:cache
-php artisan view:cache
-```
-
-*(Admin login: `https://wellstaygetaway.com/admin` — Username: `MaryAnnMendoza`, Password: `12345`.)*
+1. **Upload `vendor.zip` (one-time):**
+   - Upload `vendor.zip` (generated locally in `c:\App\PMS\vendor.zip`) into `public_html/backend/` via **cPanel → File Manager → Upload**.
+2. **Create your private unlock token:**
+   - Inside **cPanel → File Manager → `public_html/backend/`**, click **+ File**, name it `.setup-token`, edit it, type any secret passcode (6+ characters), and Save.
+3. **Open `https://wellstaygetaway.com/setup.php` in your browser:**
+   - Enter the passcode you saved in `.setup-token`.
+   - **Step 1:** Click **Extract `backend/vendor.zip` Now** (or extract it in cPanel File Manager).
+   - **Step 2:** Enter your GoDaddy MySQL Database Name, Username, and Password (`localhost`), then click **Test MySQL & Save `.env`** (automatically generates `APP_KEY`).
+   - **Step 3:** Click **Run Migrations, Seed Admin & Cache**.
+   - **Step 4:** Verify `https://wellstaygetaway.com/` and `https://wellstaygetaway.com/admin` (`MaryAnnMendoza` / `12345`), then click **Delete `setup.php` & `.setup-token` Now** to lock down the site.
 
 ---
 
