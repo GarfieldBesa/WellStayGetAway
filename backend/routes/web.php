@@ -8,25 +8,24 @@ use App\Http\Controllers\Admin\InquiryController;
 use App\Http\Controllers\Admin\OtaSyncListingController;
 use App\Http\Controllers\Admin\PropertyController;
 use App\Http\Controllers\ICalExportController;
+use App\Http\Controllers\PublicStorageController;
+use App\Http\Controllers\SpaController;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Storage;
 
-Route::get('/', fn () => redirect()->route('admin.dashboard'));
+// Public Vue 3 Storefront SPA (Single-Domain Production Mode)
+Route::get('/', SpaController::class)->name('storefront.home');
+Route::get('/properties/{slug}', SpaController::class)
+    ->where('slug', '[A-Za-z0-9\-]+')
+    ->name('storefront.property');
 
-// Public RFC 5545 iCal export feed (paste this URL into Airbnb, Booking.com, Vrbo)
+// Public RFC 5545 iCal export feed (paste this URL into Airbnb, Agoda, Booking.com, Expedia, Vrbo)
 Route::get('/ical/properties/{slug}/{token}.ics', [ICalExportController::class, 'show'])
     ->name('ical.export');
 
-// Fallback route for uploaded public storage files (helpful on Windows without symlink privileges)
-Route::get('/storage/{path}', function (string $path) {
-    $cleanPath = ltrim(str_replace('..', '', $path), '/');
-
-    if (! Storage::disk('public')->exists($cleanPath)) {
-        abort(404);
-    }
-
-    return Storage::disk('public')->response($cleanPath);
-})->where('path', '.*');
+// Fallback route for uploaded public storage files (works on shared hosting without symlink privileges)
+Route::get('/storage/{path}', [PublicStorageController::class, 'show'])
+    ->where('path', '.*')
+    ->name('public.storage');
 
 Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::middleware('guest')->group(function (): void {

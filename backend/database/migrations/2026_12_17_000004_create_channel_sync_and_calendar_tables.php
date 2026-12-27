@@ -33,7 +33,7 @@ return new class extends Migration
             $table->foreignId('property_id')->constrained()->cascadeOnDelete();
             $table->foreignId('channel_connection_id')->nullable()->constrained()->nullOnDelete();
             $table->string('source', 32)->index(); // airbnb, booking_com, vrbo, direct, manual
-            $table->string('external_uid', 255)->nullable()->index();
+            $table->string('external_uid', 191)->nullable()->index();
             $table->string('guest_name', 160)->nullable();
             $table->string('summary', 200);
             $table->date('start_date')->index(); // Check-in (inclusive)

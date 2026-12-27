@@ -1,6 +1,7 @@
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '')
 
-export const ADMIN_PORTAL_URL = import.meta.env.VITE_ADMIN_URL || 'http://127.0.0.1:8000/admin'
+export const ADMIN_PORTAL_URL =
+  import.meta.env.VITE_ADMIN_URL || (import.meta.env.DEV ? 'http://127.0.0.1:8000/admin' : '/admin')
 
 async function request(path, options = {}) {
   const response = await fetch(`${API_BASE_URL}${path}`, {
