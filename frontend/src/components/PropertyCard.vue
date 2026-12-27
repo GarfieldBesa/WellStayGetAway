@@ -1,7 +1,14 @@
 <template>
-  <RouterLink :to="{ name: 'property-detail', params: { slug: property.slug } }" class="property-card">
-    <div class="property-media">
-      <img :src="property.image_url" :alt="property.title" loading="lazy" />
+  <article class="property-card">
+    <div
+      class="property-media is-clickable"
+      role="button"
+      tabindex="0"
+      :aria-label="`Open photo carousel for ${property.title}`"
+      @click="openModal(activeSlide)"
+      @keydown.enter.prevent="openModal(activeSlide)"
+    >
+      <img :src="currentPhotoUrl" :alt="property.title" loading="lazy" />
 
       <span
         v-if="badgeText"
@@ -27,9 +34,42 @@
           />
         </svg>
       </button>
+
+      <!-- Inline Mini-Carousel Controls when listing has multiple photos -->
+      <template v-if="galleryImages.length > 1">
+        <button
+          type="button"
+          class="card-slide-btn card-slide-prev"
+          aria-label="Previous photo"
+          @click.prevent.stop="prevSlide"
+        >
+          &#8249;
+        </button>
+        <button
+          type="button"
+          class="card-slide-btn card-slide-next"
+          aria-label="Next photo"
+          @click.prevent.stop="nextSlide"
+        >
+          &#8250;
+        </button>
+
+        <span class="card-photo-count">
+          {{ activeSlide + 1 }} / {{ galleryImages.length }}
+        </span>
+
+        <div class="card-dots" aria-hidden="true">
+          <span
+            v-for="(_, idx) in galleryImages.slice(0, 5)"
+            :key="idx"
+            class="card-dot"
+            :class="{ active: idx === Math.min(activeSlide, 4) }"
+          ></span>
+        </div>
+      </template>
     </div>
 
-    <div class="property-body">
+    <RouterLink :to="{ name: 'property-detail', params: { slug: property.slug } }" class="property-body">
       <div class="card-top-row">
         <h3 class="property-title">{{ property.title }}</h3>
         <span v-if="property.rating" class="rating-inline">
@@ -54,13 +94,23 @@
           {{ formattedChannels }}
         </span>
       </div>
-    </div>
-  </RouterLink>
+    </RouterLink>
+
+    <ImageCarouselModal
+      :open="modalOpen"
+      :images="galleryImages"
+      :start-index="modalStartIndex"
+      :title="property.title"
+      :detail-route="{ name: 'property-detail', params: { slug: property.slug } }"
+      @close="modalOpen = false"
+    />
+  </article>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import ImageCarouselModal from './ImageCarouselModal.vue'
 
 const props = defineProps({
   property: {
@@ -72,6 +122,39 @@ const props = defineProps({
 const storageKey = 'well_stay_saved_stays'
 const savedSet = new Set(JSON.parse(localStorage.getItem(storageKey) || '[]'))
 const isFavorite = ref(savedSet.has(props.property.id))
+const activeSlide = ref(0)
+const modalOpen = ref(false)
+const modalStartIndex = ref(0)
+
+const galleryImages = computed(() => {
+  if (Array.isArray(props.property.images) && props.property.images.length > 0) {
+    return props.property.images
+  }
+  return props.property.image_url
+    ? [{ url: props.property.image_url, caption: props.property.title }]
+    : []
+})
+
+const currentPhotoUrl = computed(
+  () => galleryImages.value[activeSlide.value]?.url || props.property.image_url
+)
+
+function prevSlide() {
+  const total = galleryImages.value.length
+  if (total <= 1) return
+  activeSlide.value = (activeSlide.value - 1 + total) % total
+}
+
+function nextSlide() {
+  const total = galleryImages.value.length
+  if (total <= 1) return
+  activeSlide.value = (activeSlide.value + 1) % total
+}
+
+function openModal(idx = 0) {
+  modalStartIndex.value = idx
+  modalOpen.value = true
+}
 
 function toggleFavorite() {
   const current = new Set(JSON.parse(localStorage.getItem(storageKey) || '[]'))

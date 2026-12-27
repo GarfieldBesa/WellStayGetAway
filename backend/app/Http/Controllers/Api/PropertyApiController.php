@@ -26,7 +26,7 @@ class PropertyApiController extends Controller
         ]);
 
         $query = Property::query()
-            ->with('channelConnections')
+            ->with(['channelConnections', 'images'])
             ->published()
             ->filter($filters);
 
@@ -75,13 +75,13 @@ class PropertyApiController extends Controller
     public function show(Request $request, string $slug): JsonResponse
     {
         $property = Property::query()
-            ->with('channelConnections')
+            ->with(['channelConnections', 'images'])
             ->published()
             ->where('slug', $slug)
             ->firstOrFail();
 
         $related = Property::query()
-            ->with('channelConnections')
+            ->with(['channelConnections', 'images'])
             ->published()
             ->where('id', '!=', $property->id)
             ->where(function ($q) use ($property): void {

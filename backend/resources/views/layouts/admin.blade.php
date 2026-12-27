@@ -103,7 +103,15 @@
 
             @if($errors->any())
                 <div class="alert alert-danger">
-                    <strong>Please review the form errors below.</strong>
+                    <strong>Please fix the following before saving:</strong>
+                    <ul style="margin: 6px 0 0; padding-left: 18px;">
+                        @foreach($errors->all() as $err)
+                            <li>{{ $err }}</li>
+                        @endforeach
+                    </ul>
+                    <div style="margin-top: 6px; font-size: 12px;">
+                        Tip: If you selected photo files, please re-select them before submitting again.
+                    </div>
                 </div>
             @endif
 

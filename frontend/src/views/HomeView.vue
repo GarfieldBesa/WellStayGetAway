@@ -112,13 +112,23 @@
     <template v-else>
       <!-- Featured Spotlight Card -->
       <section v-if="spotlightProperty" id="spotlight" class="spotlight-card">
-        <RouterLink :to="{ name: 'property-detail', params: { slug: spotlightProperty.slug } }" class="spotlight-media">
+        <div
+          class="spotlight-media is-clickable"
+          role="button"
+          tabindex="0"
+          :aria-label="`Open photo carousel for ${spotlightProperty.title}`"
+          @click="openSpotlightModal"
+          @keydown.enter.prevent="openSpotlightModal"
+        >
           <img :src="spotlightProperty.image_url" :alt="spotlightProperty.title" />
           <span class="spotlight-badge">
             <span class="check-ring">&#10003;</span>
             {{ spotlightProperty.badge_label || 'Signature Residence' }}
           </span>
-        </RouterLink>
+          <span v-if="spotlightImages.length > 1" class="spotlight-photo-pill">
+            &#9783; {{ spotlightImages.length }} photos
+          </span>
+        </div>
 
         <div class="spotlight-content">
           <div>
@@ -165,6 +175,16 @@
       </section>
 
       <!-- Explore the Portfolio Grid -->
+      <ImageCarouselModal
+        v-if="spotlightProperty"
+        :open="spotlightModalOpen"
+        :images="spotlightImages"
+        :start-index="0"
+        :title="spotlightProperty.title"
+        :detail-route="{ name: 'property-detail', params: { slug: spotlightProperty.slug } }"
+        @close="spotlightModalOpen = false"
+      />
+
       <section id="portfolio" class="portfolio-section">
         <div class="portfolio-header">
           <div>
@@ -208,6 +228,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+import ImageCarouselModal from '../components/ImageCarouselModal.vue'
 import PropertyCard from '../components/PropertyCard.vue'
 import { fetchProperties } from '../api/client'
 
@@ -218,6 +239,7 @@ const properties = ref([])
 const loading = ref(true)
 const error = ref('')
 const showDateFilter = ref(false)
+const spotlightModalOpen = ref(false)
 const todayIso = new Date().toISOString().slice(0, 10)
 
 const meta = ref({
@@ -253,6 +275,20 @@ const spotlightProperty = computed(() => {
   }
   return properties.value.find((p) => p.is_featured) || properties.value[0]
 })
+
+const spotlightImages = computed(() => {
+  if (!spotlightProperty.value) return []
+  if (Array.isArray(spotlightProperty.value.images) && spotlightProperty.value.images.length > 0) {
+    return spotlightProperty.value.images
+  }
+  return spotlightProperty.value.image_url
+    ? [{ url: spotlightProperty.value.image_url, caption: spotlightProperty.value.title }]
+    : []
+})
+
+function openSpotlightModal() {
+  spotlightModalOpen.value = true
+}
 
 const gridProperties = computed(() => {
   if (!spotlightProperty.value) return properties.value

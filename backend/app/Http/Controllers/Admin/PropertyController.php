@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ChannelConnection;
 use App\Models\Property;
+use App\Models\PropertyImage;
 use App\Services\ChannelSync\ChannelSyncService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,7 +57,20 @@ class PropertyController extends Controller
             $data['image_path'] = $data['preset_image'];
         }
 
-        unset($data['image'], $data['preset_image'], $data['airbnb_ical_url'], $data['booking_ical_url']);
+        $storedGalleryPaths = [];
+        if ($request->hasFile('gallery_images')) {
+            foreach ($request->file('gallery_images') as $file) {
+                if ($file && $file->isValid()) {
+                    $storedGalleryPaths[] = $file->store('properties', 'public');
+                }
+            }
+        }
+
+        if (empty($data['image_path']) && ! empty($storedGalleryPaths)) {
+            $data['image_path'] = $storedGalleryPaths[0];
+        }
+
+        unset($data['image'], $data['gallery_images'], $data['remove_image_ids'], $data['preset_image'], $data['airbnb_ical_url'], $data['booking_ical_url']);
 
         // Allow submitting either nightly_rate or monthly/asking price smoothly
         if (($data['price'] ?? null) === null || $data['price'] === '') {
@@ -71,6 +85,14 @@ class PropertyController extends Controller
         $data['amenities'] = array_values($data['amenities'] ?? []);
 
         $property = Property::query()->create($data);
+
+        foreach ($storedGalleryPaths as $order => $galleryPath) {
+            PropertyImage::query()->create([
+                'property_id' => $property->id,
+                'image_path' => $galleryPath,
+                'sort_order' => $order,
+            ]);
+        }
 
         $connectedChannels = [];
         if (filled($airbnbIcalUrl)) {
@@ -108,6 +130,8 @@ class PropertyController extends Controller
 
     public function edit(Property $property): View
     {
+        $property->load('images');
+
         return view('admin.properties.edit', [
             'property' => $property,
             'statuses' => Property::STATUSES,
@@ -135,7 +159,9 @@ class PropertyController extends Controller
             $data['image_path'] = $data['preset_image'];
         }
 
-        unset($data['image'], $data['preset_image'], $data['airbnb_ical_url'], $data['booking_ical_url']);
+        $removeImageIds = array_map('intval', (array) $request->input('remove_image_ids', []));
+
+        unset($data['image'], $data['gallery_images'], $data['remove_image_ids'], $data['preset_image'], $data['airbnb_ical_url'], $data['booking_ical_url']);
 
         if (($data['price'] ?? null) === null || $data['price'] === '') {
             $data['price'] = round(((float) ($data['nightly_rate'] ?? $property->price)) * 22, 2);
@@ -152,6 +178,31 @@ class PropertyController extends Controller
 
         $property->update($data);
 
+        if (! empty($removeImageIds)) {
+            $toRemove = $property->images()->whereIn('id', $removeImageIds)->get();
+            foreach ($toRemove as $img) {
+                $this->deleteStoredImage($img->image_path);
+                $img->delete();
+            }
+        }
+
+        if ($request->hasFile('gallery_images')) {
+            $nextOrder = ((int) $property->images()->max('sort_order')) + 1;
+            foreach ($request->file('gallery_images') as $file) {
+                if ($file && $file->isValid()) {
+                    $path = $file->store('properties', 'public');
+                    PropertyImage::query()->create([
+                        'property_id' => $property->id,
+                        'image_path' => $path,
+                        'sort_order' => $nextOrder++,
+                    ]);
+                    if (blank($property->image_path)) {
+                        $property->update(['image_path' => $path]);
+                    }
+                }
+            }
+        }
+
         return redirect()
             ->route('admin.properties.index')
             ->with('status', "Property \"{$property->title}\" has been updated.");
@@ -160,6 +211,9 @@ class PropertyController extends Controller
     public function destroy(Property $property): RedirectResponse
     {
         $title = $property->title;
+        foreach ($property->images as $img) {
+            $this->deleteStoredImage($img->image_path);
+        }
         $this->deleteStoredImage($property->image_path);
         $property->delete();
 
@@ -195,7 +249,7 @@ class PropertyController extends Controller
     {
         return $request->validate([
             'title' => ['required', 'string', 'max:160'],
-            'description' => ['required', 'string', 'min:20'],
+            'description' => ['required', 'string', 'min:3'],
             'house_rules' => ['nullable', 'string', 'max:3000'],
             'landmarks' => ['nullable', 'string', 'max:2000'],
             'host_contact_phone' => ['nullable', 'string', 'max:40'],
@@ -225,7 +279,11 @@ class PropertyController extends Controller
             'state' => ['nullable', 'string', 'max:64'],
             'zip_code' => ['nullable', 'string', 'max:24'],
             'country' => ['nullable', 'string', 'max:64'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,jfif,png,webp,gif,avif', 'max:10240'],
+            'gallery_images' => ['nullable', 'array', 'max:20'],
+            'gallery_images.*' => ['image', 'mimes:jpg,jpeg,jfif,png,webp,gif,avif', 'max:10240'],
+            'remove_image_ids' => ['nullable', 'array'],
+            'remove_image_ids.*' => ['integer'],
             'preset_image' => ['nullable', 'string', Rule::in(array_keys($this->presetImages()))],
             'amenities' => ['nullable', 'array'],
             'amenities.*' => ['string', 'max:60'],

@@ -6,7 +6,9 @@ use App\Models\Inquiry;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AdminPortalTest extends TestCase
@@ -207,5 +209,44 @@ class AdminPortalTest extends TestCase
             ->assertJsonPath('data.cleaning_fee', 1500)
             ->assertJsonPath('data.check_in_time', '14:00')
             ->assertJsonPath('data.host_contact_phone', '+63 917 555 0198');
+    }
+
+    public function test_admin_can_upload_multiple_listing_photos_and_expose_them_on_api(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $photo1 = UploadedFile::fake()->image('living-room.jpg', 800, 600);
+        $photo2 = UploadedFile::fake()->image('bedroom.jpg', 800, 600);
+        $photo3 = UploadedFile::fake()->image('balcony.png', 800, 600);
+
+        $this->actingAs($admin)->post('/admin/ota', [
+            'title' => 'Boracay Station 1 Beach Suite',
+            'description' => 'Multi-photo beachfront residence with direct white sand access and oceanfront terrace.',
+            'property_type' => 'resort',
+            'category' => 'coastal',
+            'status' => 'published',
+            'currency' => 'PHP',
+            'nightly_rate' => 9800,
+            'bedrooms' => 2,
+            'bathrooms' => 2,
+            'max_guests' => 4,
+            'address' => 'Station 1 Beachfront',
+            'barangay' => 'Balabag',
+            'city' => 'Malay',
+            'state' => 'Aklan (Boracay)',
+            'country' => 'Philippines',
+            'gallery_images' => [$photo1, $photo2, $photo3],
+        ])->assertRedirect();
+
+        $property = Property::query()->where('title', 'Boracay Station 1 Beach Suite')->firstOrFail();
+
+        $this->assertNotNull($property->image_path);
+        $this->assertSame(3, $property->images()->count());
+
+        $this->getJson('/api/properties/'.$property->slug)
+            ->assertOk()
+            ->assertJsonPath('data.images_count', 3)
+            ->assertJsonCount(3, 'data.images');
     }
 }

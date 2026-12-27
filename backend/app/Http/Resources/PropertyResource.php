@@ -65,6 +65,8 @@ class PropertyResource extends JsonResource
             'country' => $this->country ?: 'Philippines',
             'full_address' => $this->full_address,
             'image_url' => $this->image_url,
+            'images' => $this->gallery_images,
+            'images_count' => count($this->gallery_images),
             'amenities' => $this->amenities ?? [],
             'is_featured' => $this->is_featured,
             'published_at' => $this->published_at?->toISOString(),

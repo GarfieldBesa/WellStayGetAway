@@ -202,8 +202,8 @@
                                 </div>
                             </td>
                             <td>
-                                <span class="badge {{ $connection->last_sync_status === 'success' ? 'badge-published' : ($connection->last_sync_status === 'error' ? 'badge-draft' : 'badge-rented') }}">
-                                    {{ ucfirst($connection->last_sync_status) }}
+                                <span class="badge {{ ! $connection->is_active ? 'badge-rented' : ($connection->last_sync_status === 'success' ? 'badge-published' : ($connection->last_sync_status === 'error' ? 'badge-draft' : 'badge-rented')) }}">
+                                    {{ ! $connection->is_active ? 'Paused' : ucfirst($connection->last_sync_status) }}
                                 </span>
                                 <div class="prop-sub" style="margin-top: 4px;">
                                     @if($connection->last_synced_at)
@@ -233,10 +233,23 @@
                                             <button type="submit" class="btn btn-primary btn-sm">Import &amp; Block Dates</button>
                                         </form>
                                     </details>
-                                    <form method="POST" action="{{ route('admin.channels.destroy', $connection) }}" onsubmit="return confirm('Disconnect this channel and remove its synced blocks?');">
+                                    <button
+                                        type="button"
+                                        class="btn btn-secondary btn-sm"
+                                        onclick="openPropEditChannelModal(this)"
+                                        data-action="{{ route('admin.channels.update', $connection) }}"
+                                        data-channel="{{ $connection->channel }}"
+                                        data-name="{{ $connection->name }}"
+                                        data-ical="{{ $connection->ical_import_url }}"
+                                        data-ext="{{ $connection->external_listing_url }}"
+                                        data-active="{{ $connection->is_active ? '1' : '0' }}"
+                                    >
+                                        Edit
+                                    </button>
+                                    <form method="POST" action="{{ route('admin.channels.destroy', $connection) }}" onsubmit="return confirm('Delete this platform connection and remove its synced blocks?');">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn btn-danger btn-sm">Disconnect</button>
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
                                     </form>
                                 </div>
                             </td>
@@ -250,36 +263,210 @@
             </table>
         </div>
 
-        <!-- Add Channel Connection Form -->
+        <!-- Connect Multiple Platforms Form -->
         <div class="card-body" style="border-top: 1px solid var(--border); background: #fcfcfd;">
-            <form method="POST" action="{{ route('admin.properties.channels.store', $property) }}" class="form-grid-3">
+            <form method="POST" action="{{ route('admin.properties.channels.store', $property) }}" onsubmit="return validatePropChannels(event)">
                 @csrf
-                <div class="field">
-                    <label for="new-channel">Platform *</label>
-                    <select id="new-channel" name="channel" required>
-                        @foreach($channels as $key => $label)
-                            <option value="{{ $key }}">{{ $label }}</option>
-                        @endforeach
-                    </select>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
+                    <div>
+                        <strong style="font-size: 14px;">Connect Multiple Platforms</strong>
+                        <div class="field-hint">Add Airbnb, Agoda, Booking.com, Expedia, Trip.com, Vrbo, or other iCal calendars all at once.</div>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="addPropChannelRow()">+ Add Another Platform</button>
                 </div>
-                <div class="field">
-                    <label for="new-channel-name">Connection Label *</label>
-                    <input id="new-channel-name" type="text" name="name" class="input" placeholder="e.g., Airbnb — Main Listing" required>
+
+                <div id="prop-channel-dup-error" class="alert alert-danger" style="display: none; margin-bottom: 12px;"></div>
+
+                <div id="prop-channels-rows" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px;">
+                    <div class="prop-ch-row" style="display: grid; grid-template-columns: 155px 1fr 1.2fr 1fr auto; gap: 10px; align-items: end; padding: 12px; background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-sm);">
+                        <div class="field">
+                            <label style="font-size: 12px;">Platform *</label>
+                            <select name="channels[0][channel]" required onchange="showPropDupError('')">
+                                @foreach($channels as $key => $label)
+                                    <option value="{{ $key }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label style="font-size: 12px;">Connection Label (Optional)</label>
+                            <input type="text" name="channels[0][name]" class="input" placeholder="e.g., Airbnb — Main Listing">
+                        </div>
+                        <div class="field">
+                            <label style="font-size: 12px;">Inbound iCal URL (.ics)</label>
+                            <input type="url" name="channels[0][ical_import_url]" class="input" placeholder="https://.../calendar.ics">
+                        </div>
+                        <div class="field">
+                            <label style="font-size: 12px;">Listing URL (Optional)</label>
+                            <input type="url" name="channels[0][external_listing_url]" class="input" placeholder="https://...">
+                        </div>
+                        <button type="button" class="btn btn-danger btn-sm" onclick="removePropChannelRow(this)">Remove</button>
+                    </div>
                 </div>
-                <div class="field">
-                    <label for="new-channel-url">Inbound iCal Import URL (.ics)</label>
-                    <input id="new-channel-url" type="url" name="ical_import_url" class="input" placeholder="https://www.airbnb.com/calendar/ical/....ics or Agoda / Booking.com .ics">
-                </div>
-                <div class="field col-span-2">
-                    <label for="new-channel-ext">External Listing URL (Optional)</label>
-                    <input id="new-channel-ext" type="url" name="external_listing_url" class="input" placeholder="https://www.agoda.com/... or https://www.airbnb.com/rooms/...">
-                </div>
+
                 <div style="display: flex; justify-content: flex-end;">
-                    <button type="submit" class="btn btn-primary">+ Connect Channel</button>
+                    <button type="submit" class="btn btn-primary">+ Connect Platform(s)</button>
                 </div>
             </form>
         </div>
     </section>
+
+    <!-- Edit Channel Modal -->
+    <div id="prop-edit-channel-modal" class="admin-modal-backdrop" style="display: none;" onclick="if(event.target === this) closePropEditChannelModal()">
+        <div class="admin-modal-card">
+            <div class="card-header">
+                <h2 class="card-title">Edit Platform Connection</h2>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closePropEditChannelModal()">&times;</button>
+            </div>
+            <form id="prop-edit-channel-form" method="POST" action="#">
+                @csrf
+                @method('PUT')
+                <div class="card-body" style="display: flex; flex-direction: column; gap: 14px;">
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="prop-edit-platform">Platform *</label>
+                            <select id="prop-edit-platform" name="channel" required>
+                                @foreach($channels as $key => $label)
+                                    <option value="{{ $key }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="prop-edit-name">Connection Label *</label>
+                            <input id="prop-edit-name" type="text" name="name" class="input" required>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="prop-edit-ical">Inbound iCal Import URL (.ics)</label>
+                        <input id="prop-edit-ical" type="url" name="ical_import_url" class="input" placeholder="https://.../calendar.ics">
+                    </div>
+                    <div class="field">
+                        <label for="prop-edit-ext">External Listing URL (Optional)</label>
+                        <input id="prop-edit-ext" type="url" name="external_listing_url" class="input" placeholder="https://...">
+                    </div>
+                    <input type="hidden" name="is_active" value="0">
+                    <label class="check-chip" style="max-width: 260px;">
+                        <input id="prop-edit-active" type="checkbox" name="is_active" value="1">
+                        <span>Active (Auto-Sync Enabled)</span>
+                    </label>
+                </div>
+                <div class="card-header" style="border-top: 1px solid var(--border); border-bottom: none; justify-content: flex-end;">
+                    <button type="button" class="btn btn-secondary" onclick="closePropEditChannelModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let propChIdx = 1;
+        const propChOpts = `@foreach($channels as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach`;
+        const propChannelLabels = @json($channels);
+        const propChannelKeys = Object.keys(propChannelLabels);
+        const propConnectedChannels = @json($property->channelConnections->pluck('channel')->values()->all());
+
+        function getNextPropPlatform() {
+            const used = new Set(propConnectedChannels);
+            document.querySelectorAll('#prop-channels-rows select').forEach((s) => used.add(s.value));
+            return propChannelKeys.find((k) => !used.has(k)) || propChannelKeys[0];
+        }
+
+        function showPropDupError(msg) {
+            const box = document.getElementById('prop-channel-dup-error');
+            if (!box) return;
+            if (msg) {
+                box.textContent = msg;
+                box.style.display = 'block';
+            } else {
+                box.textContent = '';
+                box.style.display = 'none';
+            }
+        }
+
+        function addPropChannelRow() {
+            const list = document.getElementById('prop-channels-rows');
+            if (!list) return;
+            const nextKey = getNextPropPlatform();
+            const idx = propChIdx++;
+            const row = document.createElement('div');
+            row.className = 'prop-ch-row';
+            row.style.cssText = 'display: grid; grid-template-columns: 155px 1fr 1.2fr 1fr auto; gap: 10px; align-items: end; padding: 12px; background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-sm);';
+            row.innerHTML = `
+                <div class="field">
+                    <label style="font-size: 12px;">Platform *</label>
+                    <select name="channels[${idx}][channel]" required onchange="showPropDupError('')">${propChOpts}</select>
+                </div>
+                <div class="field">
+                    <label style="font-size: 12px;">Connection Label (Optional)</label>
+                    <input type="text" name="channels[${idx}][name]" class="input" placeholder="e.g., Agoda Listing">
+                </div>
+                <div class="field">
+                    <label style="font-size: 12px;">Inbound iCal URL (.ics)</label>
+                    <input type="url" name="channels[${idx}][ical_import_url]" class="input" placeholder="https://.../calendar.ics">
+                </div>
+                <div class="field">
+                    <label style="font-size: 12px;">Listing URL (Optional)</label>
+                    <input type="url" name="channels[${idx}][external_listing_url]" class="input" placeholder="https://...">
+                </div>
+                <button type="button" class="btn btn-danger btn-sm" onclick="removePropChannelRow(this)">Remove</button>
+            `;
+            row.querySelector('select').value = nextKey;
+            list.appendChild(row);
+            showPropDupError('');
+        }
+
+        function removePropChannelRow(btn) {
+            const list = document.getElementById('prop-channels-rows');
+            if (list && list.children.length > 1) {
+                btn.closest('.prop-ch-row').remove();
+                showPropDupError('');
+            }
+        }
+
+        function validatePropChannels(e) {
+            const seen = new Set();
+            const selects = document.querySelectorAll('#prop-channels-rows select');
+            for (const sel of selects) {
+                const key = sel.value;
+                const label = propChannelLabels[key] || key;
+                if (propConnectedChannels.includes(key)) {
+                    e.preventDefault();
+                    showPropDupError(`${label} is already connected to this listing. Edit the existing connection instead.`);
+                    sel.focus();
+                    return false;
+                }
+                if (seen.has(key)) {
+                    e.preventDefault();
+                    showPropDupError(`Duplicate platform selected: ${label} can only be added once per listing.`);
+                    sel.focus();
+                    return false;
+                }
+                seen.add(key);
+            }
+            showPropDupError('');
+            return true;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const firstSel = document.querySelector('#prop-channels-rows select');
+            if (firstSel && propConnectedChannels.includes(firstSel.value)) {
+                firstSel.value = getNextPropPlatform();
+            }
+        });
+
+        function openPropEditChannelModal(btn) {
+            document.getElementById('prop-edit-channel-form').action = btn.dataset.action;
+            document.getElementById('prop-edit-platform').value = btn.dataset.channel || 'airbnb';
+            document.getElementById('prop-edit-name').value = btn.dataset.name || '';
+            document.getElementById('prop-edit-ical').value = btn.dataset.ical || '';
+            document.getElementById('prop-edit-ext').value = btn.dataset.ext || '';
+            document.getElementById('prop-edit-active').checked = btn.dataset.active === '1';
+            document.getElementById('prop-edit-channel-modal').style.display = 'flex';
+        }
+
+        function closePropEditChannelModal() {
+            document.getElementById('prop-edit-channel-modal').style.display = 'none';
+        }
+    </script>
 
     <!-- All Blocked Dates & Reservations Table -->
     <section class="card">

@@ -18,15 +18,56 @@
       <div class="detail-layout">
         <!-- Main Showcase -->
         <article class="detail-main">
-          <div class="detail-media">
-            <img :src="property.image_url" :alt="property.title" />
-            <div class="media-badges">
-              <span class="pill" :class="property.listing_type === 'rent' ? 'pill-rent' : 'pill-sale'">
-                {{ property.listing_type_label }}
-              </span>
-              <span v-if="property.is_featured" class="pill pill-featured">Featured</span>
+          <!-- Multi-Image Editorial Gallery (Clicking any image opens Carousel Modal) -->
+          <div
+            class="detail-gallery"
+            :class="`gallery-count-${Math.min(galleryImages.length, 5)}`"
+          >
+            <div
+              v-for="(img, idx) in visibleGalleryImages"
+              :key="img.url + '-' + idx"
+              class="gallery-tile"
+              :class="{ 'gallery-tile-main': idx === 0 }"
+              role="button"
+              tabindex="0"
+              :aria-label="`View photo ${idx + 1} of ${galleryImages.length}`"
+              @click="openCarousel(idx)"
+              @keydown.enter.prevent="openCarousel(idx)"
+            >
+              <img :src="img.url" :alt="img.caption || property.title" />
+
+              <div v-if="idx === 0" class="media-badges">
+                <span class="pill" :class="property.listing_type === 'rent' ? 'pill-rent' : 'pill-sale'">
+                  {{ property.listing_type_label }}
+                </span>
+                <span v-if="property.is_featured" class="pill pill-featured">Featured</span>
+              </div>
+
+              <div
+                v-if="idx === visibleGalleryImages.length - 1 && galleryImages.length > visibleGalleryImages.length"
+                class="gallery-more-overlay"
+              >
+                +{{ galleryImages.length - visibleGalleryImages.length }} more
+              </div>
             </div>
+
+            <button
+              v-if="galleryImages.length > 1"
+              type="button"
+              class="gallery-show-all-btn"
+              @click="openCarousel(0)"
+            >
+              &#9783; Show all {{ galleryImages.length }} photos
+            </button>
           </div>
+
+          <ImageCarouselModal
+            :open="carouselOpen"
+            :images="galleryImages"
+            :start-index="carouselStartIndex"
+            :title="property.title"
+            @close="carouselOpen = false"
+          />
 
           <div class="detail-header">
             <div>
@@ -289,6 +330,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import AvailabilityCalendar from '../components/AvailabilityCalendar.vue'
+import ImageCarouselModal from '../components/ImageCarouselModal.vue'
 import PropertyCard from '../components/PropertyCard.vue'
 import { fetchPropertyAvailability, fetchPropertyBySlug, submitInquiry } from '../api/client'
 
@@ -310,6 +352,25 @@ const availability = ref({
 })
 const loading = ref(true)
 const error = ref('')
+const carouselOpen = ref(false)
+const carouselStartIndex = ref(0)
+
+const galleryImages = computed(() => {
+  if (!property.value) return []
+  if (Array.isArray(property.value.images) && property.value.images.length > 0) {
+    return property.value.images
+  }
+  return property.value.image_url
+    ? [{ url: property.value.image_url, caption: property.value.title }]
+    : []
+})
+
+const visibleGalleryImages = computed(() => galleryImages.value.slice(0, 5))
+
+function openCarousel(index = 0) {
+  carouselStartIndex.value = index
+  carouselOpen.value = true
+}
 
 const submitting = ref(false)
 const inquirySuccess = ref('')

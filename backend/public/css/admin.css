@@ -983,3 +983,33 @@ thead .tape-sticky-col {
   font-size: 13px;
   color: var(--text-muted);
 }
+
+/* Admin Modal */
+.admin-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.admin-modal-card {
+  width: 100%;
+  max-width: 560px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+}
+
+@media (max-width: 900px) {
+  .master-ch-row,
+  .prop-ch-row {
+    grid-template-columns: 1fr !important;
+  }
+}

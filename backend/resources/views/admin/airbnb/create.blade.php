@@ -355,8 +355,9 @@
                         </div>
 
                         <div class="field">
-                            <label for="image">Upload Cover Photo</label>
+                            <label for="image">Primary Cover Photo (Optional)</label>
                             <input id="image" type="file" name="image" accept=".jpg,.jpeg,.png,.webp" class="input" onchange="previewOtaCover(event)">
+                            <span class="field-hint">Leave blank to automatically use the first photo from your gallery below.</span>
                             @error('image')<span class="field-error">{{ $message }}</span>@enderror
                         </div>
 
@@ -373,6 +374,28 @@
                         <div class="col-span-2" id="ota-preview-wrap" style="display: none; align-items: center; gap: 12px;">
                             <img id="ota-preview-img" src="" alt="Preview" class="prop-thumb" style="width: 150px; height: 98px; border-radius: 10px;">
                             <span class="field-hint">Live cover photo preview</span>
+                        </div>
+
+                        <div class="field col-span-2">
+                            <label for="gallery_images">Upload Multiple Listing Photos (Gallery &mdash; up to 20 photos, max 10MB each)</label>
+                            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                <input
+                                    id="gallery_images"
+                                    type="file"
+                                    name="gallery_images[]"
+                                    accept=".jpg,.jpeg,.jfif,.png,.webp,.gif,.avif,image/*"
+                                    multiple
+                                    class="input"
+                                    style="max-width: 420px;"
+                                    onchange="addOtaGalleryFiles(event)"
+                                >
+                                <span id="ota-gallery-count" class="field-hint" style="font-weight: 600;">No gallery photos selected yet</span>
+                            </div>
+                            <span class="field-hint">Select multiple photos at once (Ctrl/Shift + Click) or click again to add more photos. Guests can browse all photos in the popup carousel.</span>
+                            @error('gallery_images')<span class="field-error">{{ $message }}</span>@enderror
+                            @error('gallery_images.*')<span class="field-error">{{ $message }}</span>@enderror
+
+                            <div id="ota-gallery-preview" style="display: none; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 10px; margin-top: 10px;"></div>
                         </div>
 
                         <div class="field col-span-2">
@@ -484,6 +507,58 @@
                 }
             };
             reader.readAsDataURL(file);
+        }
+
+        let otaGalleryFiles = [];
+
+        function syncOtaGalleryInput() {
+            const input = document.getElementById('gallery_images');
+            const container = document.getElementById('ota-gallery-preview');
+            const countEl = document.getElementById('ota-gallery-count');
+            if (!input || !container) return;
+
+            const dt = new DataTransfer();
+            otaGalleryFiles.forEach(function(file) { dt.items.add(file); });
+            input.files = dt.files;
+
+            if (countEl) {
+                countEl.textContent = otaGalleryFiles.length > 0
+                    ? `${otaGalleryFiles.length} photo${otaGalleryFiles.length === 1 ? '' : 's'} ready to upload`
+                    : 'No gallery photos selected yet';
+            }
+
+            container.innerHTML = '';
+            if (otaGalleryFiles.length === 0) {
+                container.style.display = 'none';
+                return;
+            }
+            container.style.display = 'grid';
+            otaGalleryFiles.forEach(function(file, idx) {
+                const url = URL.createObjectURL(file);
+                const card = document.createElement('div');
+                card.style.cssText = 'position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); aspect-ratio: 4/3; background: var(--surface-muted);';
+                card.innerHTML = `
+                    <img src="${url}" alt="${file.name}" style="width: 100%; height: 100%; object-fit: cover;">
+                    <span style="position: absolute; bottom: 5px; left: 5px; background: rgba(23,23,23,0.78); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px;">#${idx + 1}</span>
+                    <button type="button" onclick="removeOtaGalleryFile(${idx})" style="position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; border-radius: 999px; border: none; background: rgba(220,38,38,0.92); color: #fff; font-size: 13px; line-height: 1; cursor: pointer;" title="Remove photo">&times;</button>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function addOtaGalleryFiles(event) {
+            const newlyPicked = Array.from(event.target.files || []);
+            newlyPicked.forEach(function(file) {
+                if (otaGalleryFiles.length < 20) {
+                    otaGalleryFiles.push(file);
+                }
+            });
+            syncOtaGalleryInput();
+        }
+
+        function removeOtaGalleryFile(index) {
+            otaGalleryFiles.splice(index, 1);
+            syncOtaGalleryInput();
         }
     </script>
 @endsection

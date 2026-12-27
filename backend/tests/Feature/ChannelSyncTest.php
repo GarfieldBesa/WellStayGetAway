@@ -455,4 +455,167 @@ class ChannelSyncTest extends TestCase
         $this->assertFalse($property->is_ota_only);
         $this->assertSame('draft', $property->status);
     }
+
+    public function test_admin_can_connect_multiple_platforms_edit_and_delete_channel_connection(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $property = Property::factory()->create([
+            'title' => 'Boracay Station 1 Suite',
+            'status' => 'published',
+        ]);
+
+        // 1. Batch-connect multiple platforms at once
+        $this->actingAs($admin)
+            ->post("/admin/properties/{$property->id}/channels", [
+                'channels' => [
+                    [
+                        'channel' => 'airbnb',
+                        'name' => 'Airbnb Primary',
+                        'external_listing_url' => 'https://www.airbnb.com/rooms/555111',
+                    ],
+                    [
+                        'channel' => 'agoda',
+                        'name' => '',
+                        'external_listing_url' => 'https://www.agoda.com/boracay-station-1',
+                    ],
+                    [
+                        'channel' => 'booking_com',
+                        'name' => 'Booking.com Suite',
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(3, $property->channelConnections()->count());
+        $this->assertDatabaseHas('channel_connections', [
+            'property_id' => $property->id,
+            'channel' => 'airbnb',
+            'name' => 'Airbnb Primary',
+        ]);
+        $this->assertDatabaseHas('channel_connections', [
+            'property_id' => $property->id,
+            'channel' => 'agoda',
+            'name' => 'Agoda — Boracay Station 1 Suite',
+        ]);
+
+        // Master Calendar & Property Calendar show Connected Platforms + Edit/Delete + Multi-Platform Form
+        $this->actingAs($admin)
+            ->get('/admin/calendar')
+            ->assertOk()
+            ->assertSee('Connected Platforms (3)')
+            ->assertSee('Airbnb Primary')
+            ->assertSee('Connect Multiple Platforms to Listing');
+
+        $this->actingAs($admin)
+            ->get("/admin/properties/{$property->id}/calendar")
+            ->assertOk()
+            ->assertSee('Airbnb Primary')
+            ->assertSee('Add Another Platform');
+
+        // 2. Edit a connection: switch platform, rename, and pause auto-sync
+        $connection = $property->channelConnections()->where('channel', 'booking_com')->firstOrFail();
+
+        CalendarBlock::query()->create([
+            'property_id' => $property->id,
+            'channel_connection_id' => $connection->id,
+            'source' => 'booking_com',
+            'summary' => 'Reserved - Booking.com',
+            'start_date' => now()->addDays(15)->toDateString(),
+            'end_date' => now()->addDays(18)->toDateString(),
+            'status' => 'confirmed',
+        ]);
+
+        $this->actingAs($admin)
+            ->put("/admin/channels/{$connection->id}", [
+                'channel' => 'expedia',
+                'name' => 'Expedia Main Feed',
+                'external_listing_url' => 'https://www.expedia.com/boracay-suite',
+                'ical_import_url' => '',
+                'is_active' => '0',
+            ])
+            ->assertRedirect();
+
+        $connection->refresh();
+        $this->assertSame('expedia', $connection->channel);
+        $this->assertSame('Expedia Main Feed', $connection->name);
+        $this->assertFalse($connection->is_active);
+        $this->assertDatabaseHas('calendar_blocks', [
+            'channel_connection_id' => $connection->id,
+            'source' => 'expedia',
+        ]);
+
+        // 3. Delete the connection and verify its synced blocks are also removed
+        $this->actingAs($admin)
+            ->delete("/admin/channels/{$connection->id}")
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('channel_connections', ['id' => $connection->id]);
+        $this->assertDatabaseMissing('calendar_blocks', ['channel_connection_id' => $connection->id]);
+        $this->assertSame(2, $property->channelConnections()->count());
+    }
+
+    public function test_duplicate_platform_connections_are_rejected_on_add_and_edit(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $property = Property::factory()->create([
+            'title' => 'Makati Sky Loft',
+            'status' => 'published',
+        ]);
+
+        // 1. Duplicate platform within the same batch submission is rejected (nothing created)
+        $this->actingAs($admin)
+            ->post("/admin/properties/{$property->id}/channels", [
+                'channels' => [
+                    ['channel' => 'airbnb', 'name' => 'Airbnb 1'],
+                    ['channel' => 'airbnb', 'name' => 'Airbnb 2'],
+                ],
+            ])
+            ->assertSessionHasErrors(['channels.1.channel']);
+
+        $this->assertSame(0, $property->channelConnections()->count());
+
+        // 2. Connect Airbnb + Agoda legitimately
+        $this->actingAs($admin)
+            ->post("/admin/properties/{$property->id}/channels", [
+                'channels' => [
+                    ['channel' => 'airbnb', 'name' => 'Airbnb Main'],
+                    ['channel' => 'agoda', 'name' => 'Agoda Main'],
+                ],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(2, $property->channelConnections()->count());
+
+        // 3. Adding an already-connected platform (batch or single) is rejected
+        $this->actingAs($admin)
+            ->post("/admin/properties/{$property->id}/channels", [
+                'channels' => [
+                    ['channel' => 'airbnb', 'name' => 'Another Airbnb'],
+                    ['channel' => 'booking_com', 'name' => 'Booking.com'],
+                ],
+            ])
+            ->assertSessionHasErrors(['channels.0.channel']);
+
+        $this->actingAs($admin)
+            ->post("/admin/properties/{$property->id}/channels", [
+                'channel' => 'agoda',
+                'name' => 'Duplicate Agoda',
+            ])
+            ->assertSessionHasErrors(['channel']);
+
+        $this->assertSame(2, $property->channelConnections()->count());
+
+        // 4. Editing Agoda to Airbnb (already connected) is rejected
+        $agoda = $property->channelConnections()->where('channel', 'agoda')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->put("/admin/channels/{$agoda->id}", [
+                'channel' => 'airbnb',
+                'name' => 'Tried Switching to Airbnb',
+                'is_active' => '1',
+            ])
+            ->assertSessionHasErrors(['channel']);
+
+        $this->assertSame('agoda', $agoda->fresh()->channel);
+    }
 }

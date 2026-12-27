@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'paths' => ['api/*', 'sanctum/csrf-cookie', 'storage/*', 'images/*'],
+    'paths' => ['api/*', 'sanctum/csrf-cookie', 'storage/*', 'media/*', 'images/*'],
 
     'allowed_methods' => ['*'],
 

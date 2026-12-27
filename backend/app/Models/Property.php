@@ -218,6 +218,56 @@ class Property extends Model
         return $this->hasMany(Inquiry::class);
     }
 
+    public function images(): HasMany
+    {
+        return $this->hasMany(PropertyImage::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
+     * Ordered, deduplicated gallery list (cover image first, then additional uploaded photos).
+     *
+     * @return list<array{id: ?int, url: string, caption: ?string}>
+     */
+    public function getGalleryImagesAttribute(): array
+    {
+        $gallery = [];
+        $seenUrls = [];
+
+        if (filled($this->image_path)) {
+            $coverUrl = $this->image_url;
+            $gallery[] = [
+                'id' => null,
+                'url' => $coverUrl,
+                'caption' => $this->title,
+            ];
+            $seenUrls[$coverUrl] = true;
+        }
+
+        $items = $this->relationLoaded('images') ? $this->images : $this->images()->get();
+        foreach ($items as $img) {
+            $url = $img->image_url;
+            if (isset($seenUrls[$url])) {
+                continue;
+            }
+            $gallery[] = [
+                'id' => $img->id,
+                'url' => $url,
+                'caption' => $img->caption ?: $this->title,
+            ];
+            $seenUrls[$url] = true;
+        }
+
+        if (empty($gallery)) {
+            $gallery[] = [
+                'id' => null,
+                'url' => $this->image_url,
+                'caption' => $this->title,
+            ];
+        }
+
+        return $gallery;
+    }
+
     public function channelConnections(): HasMany
     {
         return $this->hasMany(ChannelConnection::class);
@@ -322,7 +372,7 @@ class Property extends Model
             return url('/'.ltrim($this->image_path, '/'));
         }
 
-        return url('/storage/'.ltrim($this->image_path, '/'));
+        return url('/media/'.ltrim($this->image_path, '/'));
     }
 
     public function getCurrencySymbolAttribute(): string

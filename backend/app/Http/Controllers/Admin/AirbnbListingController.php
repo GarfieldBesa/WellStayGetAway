@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CalendarBlock;
 use App\Models\ChannelConnection;
 use App\Models\Property;
+use App\Models\PropertyImage;
 use App\Services\ChannelSync\ChannelSyncService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,7 +57,7 @@ class AirbnbListingController extends Controller
         $validated = $request->validate([
             // Listing Details
             'title' => ['required', 'string', 'max:160'],
-            'description' => ['required', 'string', 'min:15'],
+            'description' => ['required', 'string', 'min:3'],
             'house_rules' => ['nullable', 'string', 'max:3000'],
             'landmarks' => ['nullable', 'string', 'max:2000'],
             'host_contact_phone' => ['nullable', 'string', 'max:40'],
@@ -81,7 +82,9 @@ class AirbnbListingController extends Controller
             'state' => ['nullable', 'string', 'max:64'],
             'zip_code' => ['nullable', 'string', 'max:24'],
             'country' => ['nullable', 'string', 'max:64'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,jfif,png,webp,gif,avif', 'max:10240'],
+            'gallery_images' => ['nullable', 'array', 'max:20'],
+            'gallery_images.*' => ['image', 'mimes:jpg,jpeg,jfif,png,webp,gif,avif', 'max:10240'],
             'preset_image' => ['nullable', 'string', Rule::in(array_keys($this->presetImages()))],
             'amenities' => ['nullable', 'array'],
             'amenities.*' => ['string', 'max:60'],
@@ -107,6 +110,30 @@ class AirbnbListingController extends Controller
             'initial_blocks.*.end_date' => ['nullable', 'date'],
             'initial_blocks.*.guest_name' => ['nullable', 'string', 'max:120'],
         ]);
+
+        // Reject duplicate platforms within the submitted channels[] repeater
+        $seenChannels = [];
+        $channelDuplicateErrors = [];
+        foreach ($request->input('channels', []) as $idx => $row) {
+            $channelKey = $row['channel'] ?? null;
+            if (! $channelKey || ! array_key_exists($channelKey, ChannelConnection::CHANNELS)) {
+                continue;
+            }
+            $hasDetails = trim((string) ($row['external_listing_url'] ?? '')) !== ''
+                || trim((string) ($row['ical_import_url'] ?? '')) !== ''
+                || $request->hasFile("channels.{$idx}.ics_file");
+            if (! $hasDetails) {
+                continue;
+            }
+            if (in_array($channelKey, $seenChannels, true)) {
+                $label = ChannelConnection::CHANNELS[$channelKey];
+                $channelDuplicateErrors["channels.{$idx}.channel"] = "Duplicate platform selected: {$label} can only be added once per listing.";
+            }
+            $seenChannels[] = $channelKey;
+        }
+        if ($channelDuplicateErrors !== []) {
+            return back()->withErrors($channelDuplicateErrors)->withInput();
+        }
 
         // Validate that each filled initial block has end_date > start_date
         $validInitialBlocks = [];
@@ -134,6 +161,20 @@ class AirbnbListingController extends Controller
             $imagePath = $request->file('image')->store('properties', 'public');
         } elseif (! empty($validated['preset_image'])) {
             $imagePath = $validated['preset_image'];
+        }
+
+        $storedGalleryPaths = [];
+        if ($request->hasFile('gallery_images')) {
+            foreach ($request->file('gallery_images') as $file) {
+                if ($file && $file->isValid()) {
+                    $storedGalleryPaths[] = $file->store('properties', 'public');
+                }
+            }
+        }
+
+        // If admin uploaded multiple photos without picking a separate cover, promote the first photo to cover
+        if ($imagePath === null && ! empty($storedGalleryPaths)) {
+            $imagePath = $storedGalleryPaths[0];
         }
 
         $nightlyRate = (float) $validated['nightly_rate'];
@@ -173,6 +214,14 @@ class AirbnbListingController extends Controller
             'amenities' => array_values($validated['amenities'] ?? []),
             'is_featured' => $request->boolean('is_featured'),
         ]);
+
+        foreach ($storedGalleryPaths as $order => $galleryPath) {
+            PropertyImage::query()->create([
+                'property_id' => $property->id,
+                'image_path' => $galleryPath,
+                'sort_order' => $order,
+            ]);
+        }
 
         /** @var array<string, ChannelConnection> $connectionsByChannel */
         $connectionsByChannel = [];

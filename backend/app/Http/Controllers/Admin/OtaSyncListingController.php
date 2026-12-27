@@ -91,6 +91,30 @@ class OtaSyncListingController extends Controller
             ]
         );
 
+        // Reject duplicate platforms within the submitted channels[] repeater
+        $seenChannels = [];
+        $channelDuplicateErrors = [];
+        foreach ($request->input('channels', []) as $idx => $row) {
+            $channelKey = $row['channel'] ?? null;
+            if (! $channelKey || ! array_key_exists($channelKey, ChannelConnection::CHANNELS)) {
+                continue;
+            }
+            $hasDetails = trim((string) ($row['external_listing_url'] ?? '')) !== ''
+                || trim((string) ($row['ical_import_url'] ?? '')) !== ''
+                || $request->hasFile("channels.{$idx}.ics_file");
+            if (! $hasDetails) {
+                continue;
+            }
+            if (in_array($channelKey, $seenChannels, true)) {
+                $label = ChannelConnection::CHANNELS[$channelKey];
+                $channelDuplicateErrors["channels.{$idx}.channel"] = "Duplicate platform selected: {$label} can only be added once per listing.";
+            }
+            $seenChannels[] = $channelKey;
+        }
+        if ($channelDuplicateErrors !== []) {
+            return back()->withErrors($channelDuplicateErrors)->withInput();
+        }
+
         $validInitialBlocks = [];
         foreach ($validated['initial_blocks'] ?? [] as $index => $row) {
             $start = trim((string) ($row['start_date'] ?? ''));

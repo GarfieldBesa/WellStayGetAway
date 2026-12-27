@@ -462,6 +462,35 @@
                 <span class="field-hint">Live cover photo preview</span>
             </div>
         </div>
+
+        @if($property->exists && $property->images->isNotEmpty())
+            <div class="field col-span-2">
+                <label>Existing Gallery Photos ({{ $property->images->count() }})</label>
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 12px;">
+                    @foreach($property->images as $img)
+                        <div style="border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface);">
+                            <img src="{{ $img->image_url }}" alt="{{ $img->caption ?: $property->title }}" style="width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block;">
+                            <label style="display: flex; align-items: center; gap: 6px; padding: 7px 9px; font-size: 12px; color: var(--danger); cursor: pointer; margin: 0;">
+                                <input type="checkbox" name="remove_image_ids[]" value="{{ $img->id }}" style="accent-color: var(--danger);">
+                                <span>Remove</span>
+                            </label>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
+        <div class="field col-span-2">
+            <label for="gallery_images">Upload Additional Gallery Photos (Multiple &mdash; up to 20, max 10MB each)</label>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <input id="gallery_images" type="file" name="gallery_images[]" accept=".jpg,.jpeg,.jfif,.png,.webp,.gif,.avif,image/*" multiple class="input" style="max-width: 420px;" onchange="addEditGalleryFiles(event)">
+                <span id="edit-gallery-count" class="field-hint" style="font-weight: 600;">No new photos selected</span>
+            </div>
+            <span class="field-hint">Select multiple photos at once or click again to add more photos before saving.</span>
+            @error('gallery_images')<span class="field-error">{{ $message }}</span>@enderror
+            @error('gallery_images.*')<span class="field-error">{{ $message }}</span>@enderror
+            <div id="edit-gallery-preview" style="display: none; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 10px; margin-top: 10px;"></div>
+        </div>
     </div>
 </div>
 
@@ -517,5 +546,57 @@ function previewCoverPhoto(event) {
         }
     };
     reader.readAsDataURL(file);
+}
+
+let editGalleryFiles = [];
+
+function syncEditGalleryInput() {
+    const input = document.getElementById('gallery_images');
+    const container = document.getElementById('edit-gallery-preview');
+    const countEl = document.getElementById('edit-gallery-count');
+    if (!input || !container) return;
+
+    const dt = new DataTransfer();
+    editGalleryFiles.forEach(function(file) { dt.items.add(file); });
+    input.files = dt.files;
+
+    if (countEl) {
+        countEl.textContent = editGalleryFiles.length > 0
+            ? `${editGalleryFiles.length} new photo${editGalleryFiles.length === 1 ? '' : 's'} ready to upload`
+            : 'No new photos selected';
+    }
+
+    container.innerHTML = '';
+    if (editGalleryFiles.length === 0) {
+        container.style.display = 'none';
+        return;
+    }
+    container.style.display = 'grid';
+    editGalleryFiles.forEach(function(file, idx) {
+        const url = URL.createObjectURL(file);
+        const card = document.createElement('div');
+        card.style.cssText = 'position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); aspect-ratio: 4/3; background: var(--surface-muted);';
+        card.innerHTML = `
+            <img src="${url}" alt="${file.name}" style="width: 100%; height: 100%; object-fit: cover;">
+            <span style="position: absolute; bottom: 5px; left: 5px; background: rgba(23,23,23,0.78); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px;">New #${idx + 1}</span>
+            <button type="button" onclick="removeEditGalleryFile(${idx})" style="position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; border-radius: 999px; border: none; background: rgba(220,38,38,0.92); color: #fff; font-size: 13px; line-height: 1; cursor: pointer;" title="Remove photo">&times;</button>
+        `;
+        container.appendChild(card);
+    });
+}
+
+function addEditGalleryFiles(event) {
+    const newlyPicked = Array.from(event.target.files || []);
+    newlyPicked.forEach(function(file) {
+        if (editGalleryFiles.length < 20) {
+            editGalleryFiles.push(file);
+        }
+    });
+    syncEditGalleryInput();
+}
+
+function removeEditGalleryFile(index) {
+    editGalleryFiles.splice(index, 1);
+    syncEditGalleryInput();
 }
 </script>

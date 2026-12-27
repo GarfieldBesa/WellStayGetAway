@@ -22,10 +22,10 @@ Route::get('/properties/{slug}', SpaController::class)
 Route::get('/ical/properties/{slug}/{token}.ics', [ICalExportController::class, 'show'])
     ->name('ical.export');
 
-// Fallback route for uploaded public storage files (works on shared hosting without symlink privileges)
-Route::get('/storage/{path}', [PublicStorageController::class, 'show'])
+// Serve uploaded listing images directly from public storage (avoids Laravel 12 signed /storage route & needs no symlink)
+Route::get('/media/{path}', [PublicStorageController::class, 'show'])
     ->where('path', '.*')
-    ->name('public.storage');
+    ->name('public.media');
 
 Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::middleware('guest')->group(function (): void {
@@ -78,6 +78,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             ->name('properties.calendar');
         Route::post('/properties/{property}/channels', [ChannelCalendarController::class, 'storeConnection'])
             ->name('properties.channels.store');
+        Route::put('/channels/{channelConnection}', [ChannelCalendarController::class, 'updateConnection'])
+            ->name('channels.update');
         Route::post('/channels/{channelConnection}/sync', [ChannelCalendarController::class, 'syncConnection'])
             ->name('channels.sync');
         Route::post('/channels/{channelConnection}/import-ics', [ChannelCalendarController::class, 'importRawIcs'])
