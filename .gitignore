@@ -1,0 +1,26 @@
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+
+# Environment secrets
+.env
+.env.local
+backend/.env
+frontend/.env
+frontend/.env.local
+
+# Dependencies & Build outputs
+backend/vendor/
+backend/node_modules/
+backend/public/build/
+backend/public/hot
+backend/public/storage
+backend/database/database.sqlite
+backend/database/*.sqlite
+backend/storage/logs/*
+!backend/storage/logs/.gitignore
+frontend/node_modules/
+frontend/dist/

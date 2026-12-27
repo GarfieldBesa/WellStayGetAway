@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" role="img" aria-label="Suburban Family House">
+  <defs>
+    <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef3c7"/>
+      <stop offset="100%" stop-color="#fffbeb"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="520" fill="url(#sky2)"/>
+  <circle cx="150" cy="110" r="42" fill="#fde047" opacity="0.9"/>
+  <rect x="0" y="405" width="800" height="115" fill="#86efac"/>
+  <rect x="190" y="235" width="420" height="180" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="3"/>
+  <polygon points="155,245 400,105 645,245" fill="#1e293b"/>
+  <rect x="505" y="130" width="38" height="70" fill="#475569"/>
+  <rect x="355" y="315" width="90" height="100" rx="6" fill="#0f766e"/>
+  <circle cx="430" cy="368" r="5" fill="#fef08a"/>
+  <rect x="230" y="275" width="88" height="72" rx="6" fill="#bae6fd" stroke="#cbd5e1" stroke-width="4"/>
+  <rect x="482" y="275" width="88" height="72" rx="6" fill="#bae6fd" stroke="#cbd5e1" stroke-width="4"/>
+  <line x1="274" y1="275" x2="274" y2="347" stroke="#ffffff" stroke-width="4"/>
+  <line x1="526" y1="275" x2="526" y2="347" stroke="#ffffff" stroke-width="4"/>
+  <path d="M350 415 L320 520 L480 520 L450 415 Z" fill="#e2e8f0"/>
+  <circle cx="115" cy="355" r="48" fill="#15803d"/><rect x="109" y="385" width="12" height="35" fill="#78350f"/>
+  <circle cx="690" cy="350" r="52" fill="#166534"/><rect x="684" y="382" width="12" height="38" fill="#78350f"/>
+</svg>

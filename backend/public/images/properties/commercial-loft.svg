@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" role="img" aria-label="Commercial Workspace">
+  <defs>
+    <linearGradient id="sky5" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#f8fafc"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="520" fill="url(#sky5)"/>
+  <rect x="0" y="420" width="800" height="100" fill="#cbd5e1"/>
+  <rect x="130" y="130" width="540" height="295" rx="10" fill="#1e293b"/>
+  <rect x="160" y="160" width="480" height="100" rx="6" fill="#38bdf8" opacity="0.85"/>
+  <rect x="160" y="280" width="320" height="115" rx="6" fill="#bae6fd" opacity="0.85"/>
+  <rect x="505" y="280" width="135" height="145" rx="6" fill="#059669"/>
+  <line x1="280" y1="160" x2="280" y2="260" stroke="#1e293b" stroke-width="6"/>
+  <line x1="400" y1="160" x2="400" y2="260" stroke="#1e293b" stroke-width="6"/>
+  <line x1="520" y1="160" x2="520" y2="260" stroke="#1e293b" stroke-width="6"/>
+  <line x1="320" y1="280" x2="320" y2="395" stroke="#1e293b" stroke-width="6"/>
+</svg>

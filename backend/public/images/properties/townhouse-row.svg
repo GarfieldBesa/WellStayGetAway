@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" role="img" aria-label="Modern Townhouse">
+  <rect width="800" height="520" fill="#f1f5f9"/>
+  <rect x="0" y="425" width="800" height="95" fill="#94a3b8"/>
+  <rect x="110" y="165" width="185" height="260" fill="#b45309"/>
+  <polygon points="100,168 202,95 305,168" fill="#1e293b"/>
+  <rect x="305" y="145" width="190" height="280" fill="#334155"/>
+  <polygon points="295,148 400,75 505,148" fill="#0f172a"/>
+  <rect x="505" y="165" width="185" height="260" fill="#0f766e"/>
+  <polygon points="495,168 597,95 700,168" fill="#1e293b"/>
+  <g fill="#e0f2fe">
+    <rect x="142" y="205" width="46" height="56" rx="4"/><rect x="214" y="205" width="46" height="56" rx="4"/>
+    <rect x="338" y="185" width="48" height="58" rx="4"/><rect x="412" y="185" width="48" height="58" rx="4"/>
+    <rect x="537" y="205" width="46" height="56" rx="4"/><rect x="609" y="205" width="46" height="56" rx="4"/>
+  </g>
+  <rect x="176" y="340" width="52" height="85" rx="4" fill="#fef3c7"/>
+  <rect x="374" y="335" width="54" height="90" rx="4" fill="#10b981"/>
+  <rect x="572" y="340" width="52" height="85" rx="4" fill="#fde68a"/>
+</svg>
