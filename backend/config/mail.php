@@ -111,8 +111,10 @@ return [
     */
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
-        'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
+        'address' => env('MAIL_FROM_ADDRESS', 'no-reply@wellstaygetaway.com'),
+        'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'WellStay GetAway')),
     ],
+
+    'inquiry_recipient' => env('MAIL_INQUIRY_TO', 'maryann.mendoza@wellstaygetaway.com'),
 
 ];

@@ -618,4 +618,36 @@ class ChannelSyncTest extends TestCase
 
         $this->assertSame('agoda', $agoda->fresh()->channel);
     }
+
+    public function test_frontend_inquiry_sends_email_to_mary_ann_mendoza_and_returns_confirmation(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+
+        $property = Property::factory()->create([
+            'title' => 'Tagaytay Ridge Glass Villa',
+            'status' => 'published',
+        ]);
+
+        $response = $this->postJson('/api/inquiries', [
+            'property_id' => $property->id,
+            'name' => 'Juan Dela Cruz',
+            'email' => 'juan@example.com',
+            'phone' => '+63 917 123 4567',
+            'guests' => 4,
+            'message' => 'Hello, is this available for next weekend?',
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('recipient.email', 'maryann.mendoza@wellstaygetaway.com')
+            ->assertJsonPath('email_sent', true)
+            ->assertJsonFragment([
+                'message' => 'Your inquiry has already been sent to Mary Ann Mendoza and she will get in touch shortly. Thank you.',
+            ]);
+
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\PropertyInquiryMail::class, function ($mail) use ($property) {
+            return $mail->hasTo('maryann.mendoza@wellstaygetaway.com')
+                && $mail->property->is($property)
+                && $mail->inquiry->email === 'juan@example.com';
+        });
+    }
 }

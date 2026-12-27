@@ -179,13 +179,13 @@
         <!-- Sticky Booking & Inquiry Card -->
         <aside class="detail-sidebar">
           <div class="inquiry-card">
-            <h2>{{ hasSelectedStay ? 'Reserve or Request Stay' : 'Schedule a Viewing' }}</h2>
+            <h2>Send Inquiries</h2>
             <p class="inquiry-sub">
               <template v-if="hasSelectedStay">
-                Your selected dates are currently open across all synced channels.
+                Your selected dates are currently open across all synced channels. Send your inquiry directly to Mary Ann Mendoza.
               </template>
               <template v-else>
-                Pick open dates on the calendar or send a message directly to our team for <strong>{{ property.title }}</strong>.
+                Pick open dates on the calendar or send an inquiry directly to Mary Ann Mendoza for <strong>{{ property.title }}</strong>.
               </template>
             </p>
 
@@ -218,15 +218,7 @@
               </div>
             </div>
 
-            <div v-if="inquirySuccess" class="alert-success">
-              <strong>Confirmed!</strong>
-              <p>{{ inquirySuccess }}</p>
-              <button type="button" class="btn btn-outline btn-sm" @click="resetInquiryForm">
-                Submit another request
-              </button>
-            </div>
-
-            <form v-else class="inquiry-form" @submit.prevent="handleInquirySubmit">
+            <form class="inquiry-form" @submit.prevent="handleInquirySubmit">
               <div v-if="inquiryError" class="alert-error">{{ inquiryError }}</div>
               <div v-if="fieldErrors.check_in" class="alert-error">{{ fieldErrors.check_in[0] }}</div>
 
@@ -292,7 +284,7 @@
                   v-model="form.message"
                   class="input"
                   rows="3"
-                  placeholder="Share your preferred check-in time, questions, or tour request..."
+                  placeholder="Share your preferred check-in time, questions, or special requests..."
                   required
                 ></textarea>
                 <span v-if="fieldErrors.message" class="field-error">{{ fieldErrors.message[0] }}</span>
@@ -301,16 +293,54 @@
               <button type="submit" class="btn btn-primary btn-block" :disabled="submitting">
                 {{
                   submitting
-                    ? 'Processing...'
+                    ? 'Sending...'
                     : hasSelectedStay && form.reserve_dates
-                      ? 'Confirm Direct Booking'
-                      : 'Send Inquiry'
+                      ? 'Confirm & Send Inquiry'
+                      : 'Send Inquiries'
                 }}
               </button>
             </form>
           </div>
         </aside>
       </div>
+
+      <!-- Inquiry Confirmation Modal -->
+      <Teleport to="body">
+        <div
+          v-if="confirmationModalOpen"
+          class="confirm-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="inquiry-confirm-title"
+          @click.self="closeConfirmationModal"
+        >
+          <div class="confirm-modal-card">
+            <button
+              type="button"
+              class="confirm-modal-close"
+              aria-label="Close confirmation"
+              @click="closeConfirmationModal"
+            >
+              &times;
+            </button>
+            <div class="confirm-modal-icon" aria-hidden="true">&#10003;</div>
+            <h3 id="inquiry-confirm-title" class="confirm-modal-title">Inquiry Sent</h3>
+            <p class="confirm-modal-message">
+              {{ inquirySuccess }}
+            </p>
+            <div class="confirm-modal-meta">
+              <div><strong>Listing:</strong> {{ property.title }}</div>
+              <div><strong>Sent to:</strong> Mary Ann Mendoza ({{ inquiryRecipientEmail }})</div>
+              <div v-if="lastSubmittedDates">
+                <strong>Selected Dates:</strong> {{ lastSubmittedDates }}
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary btn-block" @click="closeConfirmationModal">
+              Done
+            </button>
+          </div>
+        </div>
+      </Teleport>
 
       <!-- Related Properties -->
       <section v-if="related.length" class="related-section">
@@ -327,7 +357,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import AvailabilityCalendar from '../components/AvailabilityCalendar.vue'
 import ImageCarouselModal from '../components/ImageCarouselModal.vue'
@@ -376,6 +406,9 @@ const submitting = ref(false)
 const inquirySuccess = ref('')
 const inquiryError = ref('')
 const fieldErrors = ref({})
+const confirmationModalOpen = ref(false)
+const inquiryRecipientEmail = ref('maryann.mendoza@wellstaygetaway.com')
+const lastSubmittedDates = ref('')
 
 const form = reactive({
   name: '',
@@ -461,6 +494,7 @@ async function handleInquirySubmit() {
   fieldErrors.value = {}
 
   try {
+    const submittedRange = form.check_in && form.check_out ? `${form.check_in} → ${form.check_out}` : ''
     const response = await submitInquiry({
       property_id: property.value.id,
       name: form.name,
@@ -472,7 +506,13 @@ async function handleInquirySubmit() {
       reserve_dates: Boolean(hasSelectedStay.value && form.reserve_dates),
       message: form.message,
     })
-    inquirySuccess.value = response.message || 'Your request has been submitted!'
+    inquirySuccess.value =
+      response.message ||
+      'Your inquiry has already been sent to Mary Ann Mendoza and she will get in touch shortly. Thank you.'
+    inquiryRecipientEmail.value = response.recipient?.email || 'maryann.mendoza@wellstaygetaway.com'
+    lastSubmittedDates.value = submittedRange
+    confirmationModalOpen.value = true
+
     form.name = ''
     form.email = ''
     form.phone = ''
@@ -483,19 +523,29 @@ async function handleInquirySubmit() {
     // Refresh availability calendar immediately so newly booked dates show as blocked!
     await loadAvailability()
   } catch (err) {
-    inquiryError.value = err.message || 'Could not submit request. Please check the form.'
+    inquiryError.value = err.message || 'Could not submit inquiry. Please check the form.'
     fieldErrors.value = err.errors || {}
   } finally {
     submitting.value = false
   }
 }
 
-function resetInquiryForm() {
-  inquirySuccess.value = ''
-  inquiryError.value = ''
-  fieldErrors.value = {}
+function closeConfirmationModal() {
+  confirmationModalOpen.value = false
+}
+
+function handleModalKeydown(event) {
+  if (event.key === 'Escape' && confirmationModalOpen.value) {
+    closeConfirmationModal()
+  }
 }
 
 watch(() => props.slug, loadProperty)
-onMounted(loadProperty)
+onMounted(() => {
+  window.addEventListener('keydown', handleModalKeydown)
+  loadProperty()
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleModalKeydown)
+})
 </script>

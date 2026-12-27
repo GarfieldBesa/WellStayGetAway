@@ -155,9 +155,10 @@ FILESYSTEM_DISK=local
 QUEUE_CONNECTION=database
 CACHE_STORE=database
 
-MAIL_MAILER=log
+MAIL_MAILER=sendmail
 MAIL_FROM_ADDRESS="no-reply@wellstaygetaway.com"
 MAIL_FROM_NAME="\${APP_NAME}"
+MAIL_INQUIRY_TO="maryann.mendoza@wellstaygetaway.com"
 
 ENV;
 

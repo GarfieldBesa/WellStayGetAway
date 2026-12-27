@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\PropertyInquiryMail;
 use App\Models\CalendarBlock;
 use App\Models\Inquiry;
 use App\Models\Property;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
 class InquiryApiController extends Controller
@@ -24,7 +27,7 @@ class InquiryApiController extends Controller
             'check_out' => ['nullable', 'required_with:check_in', 'date', 'after:check_in'],
             'guests' => ['nullable', 'integer', 'min:1', 'max:20'],
             'reserve_dates' => ['nullable', 'boolean'],
-            'message' => ['required', 'string', 'min:10', 'max:2000'],
+            'message' => ['required', 'string', 'min:3', 'max:2000'],
         ]);
 
         $property = Property::query()
@@ -85,10 +88,29 @@ class InquiryApiController extends Controller
         /** @var CalendarBlock|null $block */
         $block = $result['block'];
 
+        $recipientEmail = (string) config('mail.inquiry_recipient', 'maryann.mendoza@wellstaygetaway.com');
+        $emailSent = false;
+
+        try {
+            Mail::to($recipientEmail)->send(new PropertyInquiryMail($inquiry, $property, $block));
+            $emailSent = true;
+        } catch (\Throwable $e) {
+            Log::warning('Failed to send property inquiry email.', [
+                'inquiry_id' => $inquiry->id,
+                'recipient' => $recipientEmail,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
         return response()->json([
             'message' => $block
-                ? 'Your dates are confirmed and automatically blocked on our synced Airbnb & Booking.com calendar!'
-                : 'Your inquiry has been submitted. Our property team will get back to you shortly.',
+                ? 'Your inquiry has already been sent to Mary Ann Mendoza and your selected dates are reserved. She will get in touch shortly. Thank you.'
+                : 'Your inquiry has already been sent to Mary Ann Mendoza and she will get in touch shortly. Thank you.',
+            'recipient' => [
+                'name' => 'Mary Ann Mendoza',
+                'email' => $recipientEmail,
+            ],
+            'email_sent' => $emailSent,
             'data' => [
                 'id' => $inquiry->id,
                 'property_id' => $inquiry->property_id,
