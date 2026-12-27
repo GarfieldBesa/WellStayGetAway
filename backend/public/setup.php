@@ -193,15 +193,15 @@ ENV;
                     $sendmailPath = trim((string) ($_POST['mail_sendmail_path'] ?? '/usr/sbin/sendmail -t -i'));
 
                     $raw = (string) file_get_contents($envFile);
-                    // Preserve existing MAIL_PASSWORD if left blank on save
-                    if ($mailPass === '' && preg_match('/^MAIL_PASSWORD=(.*)$/m', $raw, $pm)) {
-                        $existingPass = trim($pm[1], " \t\n\r\0\x0B\"'");
-                        if ($existingPass !== '' && $existingPass !== 'null') {
-                            $mailPass = $existingPass;
-                        }
-                    }
+                    $hasExistingPassword = (bool) preg_match('/^MAIL_PASSWORD=(?!null\s*$|""\s*$|\'\'\s*$).+$/m', $raw);
 
-                    $esc = static fn (string $v): string => '"'.str_replace(['\\', '"', '$'], ['\\\\', '\\"', '\\$'], $v).'"';
+                    $esc = static function (string $v): string {
+                        if (! str_contains($v, "'") && ! str_contains($v, "\n") && ! str_contains($v, "\r")) {
+                            return "'".$v."'";
+                        }
+
+                        return '"'.str_replace(['\\', '"', '$'], ['\\\\', '\\"', '\\$'], $v).'"';
+                    };
 
                     $updates = [
                         'MAIL_MAILER' => $mailer,
@@ -209,15 +209,21 @@ ENV;
                         'MAIL_HOST' => $mailHost === '' ? 'localhost' : $mailHost,
                         'MAIL_PORT' => $mailPort === '' ? '465' : $mailPort,
                         'MAIL_USERNAME' => $mailUser === '' ? 'null' : $esc($mailUser),
-                        'MAIL_PASSWORD' => $mailPass === '' ? 'null' : $esc($mailPass),
                         'MAIL_FROM_ADDRESS' => $esc($mailFrom),
                         'MAIL_INQUIRY_TO' => $esc($mailInquiryTo),
                         'MAIL_SENDMAIL_PATH' => $esc($sendmailPath !== '' ? $sendmailPath : '/usr/sbin/sendmail -t -i'),
                     ];
 
+                    if ($mailPass !== '') {
+                        $updates['MAIL_PASSWORD'] = $esc($mailPass);
+                    } elseif (! $hasExistingPassword) {
+                        $updates['MAIL_PASSWORD'] = 'null';
+                    }
+
                     foreach ($updates as $k => $val) {
-                        if (preg_match('/^'.preg_quote($k, '/').'=.*$/m', $raw)) {
-                            $raw = (string) preg_replace('/^'.preg_quote($k, '/').'=.*$/m', $k.'='.$val, $raw);
+                        $pattern = '/^'.preg_quote($k, '/').'=.*$/m';
+                        if (preg_match($pattern, $raw)) {
+                            $raw = (string) preg_replace_callback($pattern, static fn (): string => $k.'='.$val, $raw);
                         } else {
                             $raw = rtrim($raw)."\n".$k.'='.$val."\n";
                         }
