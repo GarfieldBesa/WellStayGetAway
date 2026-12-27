@@ -5,7 +5,7 @@
 @section('subheading', 'Create, update, publish, or feature properties displayed on the Vue.js listings portal.')
 
 @section('header-actions')
-    <a href="{{ route('admin.properties.create') }}" class="btn btn-primary">+ New Listing</a>
+    <a href="{{ route('admin.ota.create') }}" class="btn btn-primary">+ Add Listing</a>
 @endsection
 
 @section('content')
@@ -134,7 +134,7 @@
                             <td colspan="6" class="empty-state">
                                 No properties match your current filters.
                                 <div style="margin-top: 12px;">
-                                    <a href="{{ route('admin.properties.create') }}" class="btn btn-primary btn-sm">Add First Listing</a>
+                                    <a href="{{ route('admin.ota.create') }}" class="btn btn-primary btn-sm">Add First Listing</a>
                                 </div>
                             </td>
                         </tr>

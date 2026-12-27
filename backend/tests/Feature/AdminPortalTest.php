@@ -148,8 +148,11 @@ class AdminPortalTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
 
         $this->actingAs($admin)->get('/admin/properties/create')
+            ->assertRedirect(route('admin.ota.create'));
+
+        $this->actingAs($admin)->get('/admin/ota/create')
             ->assertOk()
-            ->assertSee('Submit New Listing (Philippines)')
+            ->assertSee('Add Listing')
             ->assertSee('Barangay')
             ->assertSee('Metro Manila (NCR)');
 

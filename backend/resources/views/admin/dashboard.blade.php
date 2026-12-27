@@ -7,7 +7,7 @@
 @section('header-actions')
     <a href="{{ route('admin.ota-sync.create') }}" class="btn btn-secondary">+ OTA-Only Sync</a>
     <a href="{{ route('admin.calendar.master') }}" class="btn btn-secondary">Master Calendar</a>
-    <a href="{{ route('admin.properties.create') }}" class="btn btn-primary">+ Submit New Listing</a>
+    <a href="{{ route('admin.ota.create') }}" class="btn btn-primary">+ Add Listing</a>
 @endsection
 
 @section('content')

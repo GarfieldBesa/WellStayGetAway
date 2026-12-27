@@ -31,13 +31,8 @@
                     </a>
                 </li>
                 <li>
-                    <a href="{{ route('admin.properties.create') }}" class="nav-link {{ request()->routeIs('admin.properties.create') ? 'active' : '' }}">
-                        <span>+ Submit New Listing</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="{{ route('admin.ota.create') }}" class="nav-link {{ request()->routeIs('admin.ota.*', 'admin.airbnb.*') ? 'active' : '' }}">
-                        <span>+ Add Web + OTA Listing</span>
+                    <a href="{{ route('admin.ota.create') }}" class="nav-link {{ request()->routeIs('admin.ota.*', 'admin.airbnb.*', 'admin.properties.create') ? 'active' : '' }}">
+                        <span>+ Add Listing</span>
                     </a>
                 </li>
             </ul>

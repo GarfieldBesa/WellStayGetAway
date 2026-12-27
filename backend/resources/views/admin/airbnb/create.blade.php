@@ -1,8 +1,8 @@
 @extends('layouts.admin')
 
-@section('title', 'Add Multi-Channel OTA Listing')
-@section('heading', 'Add OTA Listing (Airbnb, Agoda, Booking.com & More)')
-@section('subheading', 'Add a property once and link all the booking websites where it is listed—calendar dates auto-sync and block across every channel.')
+@section('title', 'Add Listing')
+@section('heading', 'Add Listing')
+@section('subheading', 'Publish a property to the WellStay GetAway website and optionally connect Airbnb, Agoda, Booking.com, Expedia, Trip.com & Vrbo calendars.')
 
 @section('header-actions')
     <a href="{{ route('admin.calendar.master') }}" class="btn btn-secondary">View Master Calendar</a>

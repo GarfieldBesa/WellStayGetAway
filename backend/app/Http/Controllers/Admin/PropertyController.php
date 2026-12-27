@@ -38,36 +38,9 @@ class PropertyController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(): RedirectResponse
     {
-        return view('admin.properties.create', [
-            'property' => new Property([
-                'status' => 'published',
-                'currency' => 'PHP',
-                'country' => 'Philippines',
-                'state' => 'Metro Manila (NCR)',
-                'listing_type' => 'rent',
-                'property_type' => 'condo',
-                'category' => 'city-lofts',
-                'badge_label' => 'Gold Managed',
-                'bedrooms' => 2,
-                'bathrooms' => 1.0,
-                'max_guests' => 4,
-                'min_nights' => 1,
-                'check_in_time' => '14:00',
-                'check_out_time' => '12:00',
-                'rating' => 4.95,
-                'amenities' => ['Fiber Wi-Fi / Starlink', 'Air Conditioning', '24/7 Security & Lobby'],
-            ]),
-            'statuses' => Property::STATUSES,
-            'currencies' => Property::CURRENCIES,
-            'provinces' => Property::PHILIPPINE_PROVINCES,
-            'categories' => Property::CATEGORIES,
-            'listingTypes' => Property::LISTING_TYPES,
-            'propertyTypes' => Property::PROPERTY_TYPES,
-            'amenityOptions' => Property::AMENITY_OPTIONS,
-            'presetImages' => $this->presetImages(),
-        ]);
+        return redirect()->route('admin.ota.create');
     }
 
     public function store(Request $request, ChannelSyncService $syncService): RedirectResponse
