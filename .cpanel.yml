@@ -3,5 +3,6 @@ deployment:
   tasks:
     - export DEPLOYPATH=$HOME/public_html
     - /bin/mkdir -p $DEPLOYPATH/backend/storage/app/public/properties $DEPLOYPATH/backend/storage/framework/cache/data $DEPLOYPATH/backend/storage/framework/sessions $DEPLOYPATH/backend/storage/framework/views $DEPLOYPATH/backend/storage/logs $DEPLOYPATH/backend/bootstrap/cache
-    - /usr/bin/rsync -av --exclude='.git' --exclude='.cpanel.yml' --exclude='backend/.env' --exclude='backend/vendor' --exclude='backend/database/database.sqlite' --exclude='backend/storage/app/public' --exclude='backend/storage/logs' --exclude='frontend/node_modules' ./ $DEPLOYPATH/
+    - /bin/cp -f .htaccess $DEPLOYPATH/.htaccess
+    - /bin/cp -Rf backend/app backend/bootstrap backend/config backend/database backend/public backend/resources backend/routes backend/tests backend/artisan backend/composer.json backend/composer.lock backend/.env.example backend/.env.production.example $DEPLOYPATH/backend/
     - /bin/chmod -R 775 $DEPLOYPATH/backend/storage $DEPLOYPATH/backend/bootstrap/cache
