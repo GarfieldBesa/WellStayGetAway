@@ -108,10 +108,10 @@
             </div>
         </section>
 
-        <!-- Block Dates / Simulate External Booking -->
+        <!-- Manual Block / Reservation Entry -->
         <section class="card">
             <div class="card-header">
-                <h2 class="card-title">Add Manual Block or Simulate OTA Booking</h2>
+                <h2 class="card-title">Add Calendar Block or Booking</h2>
             </div>
             <div class="card-body">
                 <form method="POST" action="{{ route('admin.properties.blocks.store', $property) }}" style="display: flex; flex-direction: column; gap: 14px;">
@@ -119,14 +119,14 @@
                     <div class="field">
                         <label for="block-source">Booking Source *</label>
                         <select id="block-source" name="source" required>
-                            <option value="airbnb" @selected(old('source') === 'airbnb')>Simulate Airbnb Booking (Auto-Block)</option>
-                            <option value="agoda" @selected(old('source') === 'agoda')>Simulate Agoda Booking (Auto-Block)</option>
-                            <option value="booking_com" @selected(old('source') === 'booking_com')>Simulate Booking.com Booking (Auto-Block)</option>
-                            <option value="expedia" @selected(old('source') === 'expedia')>Simulate Expedia Booking (Auto-Block)</option>
-                            <option value="trip_com" @selected(old('source') === 'trip_com')>Simulate Trip.com Booking (Auto-Block)</option>
-                            <option value="vrbo" @selected(old('source') === 'vrbo')>Simulate Vrbo Booking (Auto-Block)</option>
-                            <option value="manual" @selected(old('source') === 'manual')>Manual Owner / Maintenance Block</option>
+                            <option value="manual" @selected(old('source', 'manual') === 'manual')>Manual Owner / Maintenance Block</option>
                             <option value="direct" @selected(old('source') === 'direct')>Direct Reservation</option>
+                            <option value="airbnb" @selected(old('source') === 'airbnb')>Airbnb Booking</option>
+                            <option value="agoda" @selected(old('source') === 'agoda')>Agoda Booking</option>
+                            <option value="booking_com" @selected(old('source') === 'booking_com')>Booking.com Booking</option>
+                            <option value="expedia" @selected(old('source') === 'expedia')>Expedia Booking</option>
+                            <option value="trip_com" @selected(old('source') === 'trip_com')>Trip.com Booking</option>
+                            <option value="vrbo" @selected(old('source') === 'vrbo')>Vrbo Booking</option>
                         </select>
                     </div>
 
@@ -145,7 +145,7 @@
 
                     <div class="field">
                         <label for="block-guest">Guest Name (optional)</label>
-                        <input id="block-guest" type="text" name="guest_name" class="input" value="{{ old('guest_name') }}" placeholder="e.g., Claire Beaumont">
+                        <input id="block-guest" type="text" name="guest_name" class="input" value="{{ old('guest_name') }}" placeholder="Guest name">
                     </div>
 
                     <div class="field">

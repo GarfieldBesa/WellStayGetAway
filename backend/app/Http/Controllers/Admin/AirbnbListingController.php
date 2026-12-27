@@ -161,6 +161,7 @@ class AirbnbListingController extends Controller
             'bathrooms' => $validated['bathrooms'],
             'max_guests' => $validated['max_guests'],
             'area_sqm' => $validated['area_sqm'] ?? null,
+            'reviews_count' => 0,
             'badge_label' => ($validated['badge_label'] ?? null) ?: 'Gold Managed',
             'address' => $validated['address'],
             'barangay' => $validated['barangay'] ?? null,

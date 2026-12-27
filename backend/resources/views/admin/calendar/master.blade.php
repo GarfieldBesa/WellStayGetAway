@@ -154,16 +154,17 @@
         </div>
     </section>
 
-    <!-- Quick Simulate External Booking (Airbnb / Booking.com) -->
+    <!-- Quick Manual Block / External Booking Entry -->
+    @if($properties->isNotEmpty())
     <section class="card">
         <div class="card-header">
             <div>
-                <h2 class="card-title">Test Automatic Channel Blocking (Simulate OTA Reservation)</h2>
-                <div class="prop-sub">Simulate an incoming booking from Airbnb, Agoda, Booking.com, Expedia, Trip.com, or Vrbo to see dates automatically block across this calendar, the outbound .ics feed, and the Vue.js public listing page.</div>
+                <h2 class="card-title">Quick Calendar Block / Reservation Entry</h2>
+                <div class="prop-sub">Manually record a reservation or owner hold to block dates across the Master Calendar, outbound .ics feed, and public website.</div>
             </div>
         </div>
         <div class="card-body">
-            <form id="quick-sim-form" method="POST" action="{{ $properties->first() ? route('admin.properties.blocks.store', $properties->first()) : '#' }}" class="form-grid-3">
+            <form id="quick-sim-form" method="POST" action="{{ route('admin.properties.blocks.store', $properties->first()) }}" class="form-grid-3">
                 @csrf
                 <div class="field">
                     <label for="sim-property">Listing *</label>
@@ -177,36 +178,38 @@
                 <div class="field">
                     <label for="sim-source">Source Channel *</label>
                     <select id="sim-source" name="source" required>
-                        <option value="airbnb">Airbnb (Auto-Sync)</option>
-                        <option value="agoda">Agoda (Auto-Sync)</option>
-                        <option value="booking_com">Booking.com (Auto-Sync)</option>
-                        <option value="expedia">Expedia (Auto-Sync)</option>
-                        <option value="trip_com">Trip.com (Auto-Sync)</option>
-                        <option value="vrbo">Vrbo (Auto-Sync)</option>
                         <option value="manual">Manual Owner Block</option>
+                        <option value="direct">Direct Booking</option>
+                        <option value="airbnb">Airbnb</option>
+                        <option value="agoda">Agoda</option>
+                        <option value="booking_com">Booking.com</option>
+                        <option value="expedia">Expedia</option>
+                        <option value="trip_com">Trip.com</option>
+                        <option value="vrbo">Vrbo</option>
                     </select>
                 </div>
 
                 <div class="field">
                     <label for="sim-guest">Guest Name</label>
-                    <input id="sim-guest" type="text" name="guest_name" class="input" placeholder="e.g., Marcus Vance">
+                    <input id="sim-guest" type="text" name="guest_name" class="input" placeholder="Guest name (optional)">
                 </div>
 
                 <div class="field">
                     <label for="sim-start">Check-in Date *</label>
-                    <input id="sim-start" type="date" name="start_date" class="input" value="{{ now()->addDays(6)->toDateString() }}" required>
+                    <input id="sim-start" type="date" name="start_date" class="input" value="{{ now()->addDays(1)->toDateString() }}" required>
                 </div>
 
                 <div class="field">
                     <label for="sim-end">Check-out Date *</label>
-                    <input id="sim-end" type="date" name="end_date" class="input" value="{{ now()->addDays(9)->toDateString() }}" required>
+                    <input id="sim-end" type="date" name="end_date" class="input" value="{{ now()->addDays(2)->toDateString() }}" required>
                 </div>
 
                 <div class="field" style="justify-content: flex-end;">
                     <label>&nbsp;</label>
-                    <button type="submit" class="btn btn-primary">Record &amp; Auto-Block Calendar</button>
+                    <button type="submit" class="btn btn-primary">Block Calendar Dates</button>
                 </div>
             </form>
         </div>
     </section>
+    @endif
 @endsection

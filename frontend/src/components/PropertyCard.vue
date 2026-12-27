@@ -32,7 +32,7 @@
     <div class="property-body">
       <div class="card-top-row">
         <h3 class="property-title">{{ property.title }}</h3>
-        <span class="rating-inline">
+        <span v-if="property.rating" class="rating-inline">
           <span class="star">&#9733;</span>
           <span>{{ formattedRating }}</span>
         </span>
@@ -90,7 +90,9 @@ const isGoldBadge = computed(() =>
   ['Gold Managed', 'Signature Residence'].includes(badgeText.value)
 )
 
-const formattedRating = computed(() => Number(props.property.rating || 4.92).toFixed(2))
+const formattedRating = computed(() =>
+  props.property.rating ? Number(props.property.rating).toFixed(2) : ''
+)
 
 const channelNames = {
   airbnb: 'Airbnb',

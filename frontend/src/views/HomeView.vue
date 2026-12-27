@@ -98,9 +98,15 @@
 
     <!-- Empty State -->
     <div v-else-if="properties.length === 0" class="state-box">
-      <h3>No matching residences found</h3>
-      <p>Try another category, broaden your search, or choose different stay dates.</p>
-      <button type="button" class="btn btn-dark" @click="resetFilters">Show All Stays</button>
+      <template v-if="hasActiveFilters">
+        <h3>No matching residences found</h3>
+        <p>Try another category, broaden your search, or choose different stay dates.</p>
+        <button type="button" class="btn btn-dark" @click="resetFilters">Show All Stays</button>
+      </template>
+      <template v-else>
+        <h3>No stays published yet</h3>
+        <p>Properties published from the Well Stay Get Aways Admin Portal will appear here automatically.</p>
+      </template>
     </div>
 
     <template v-else>
@@ -120,10 +126,10 @@
               <span class="spotlight-location">
                 {{ spotlightProperty.city }}<template v-if="spotlightProperty.state">, {{ spotlightProperty.state }}</template>
               </span>
-              <span class="rating-inline">
+              <span v-if="spotlightProperty.rating" class="rating-inline">
                 <span class="star">&#9733;</span>
-                <strong>{{ Number(spotlightProperty.rating || 4.98).toFixed(2) }}</strong>
-                <span class="reviews-count">({{ spotlightProperty.reviews_count || 42 }})</span>
+                <strong>{{ Number(spotlightProperty.rating).toFixed(2) }}</strong>
+                <span v-if="spotlightProperty.reviews_count > 0" class="reviews-count">({{ spotlightProperty.reviews_count }})</span>
               </span>
             </div>
 

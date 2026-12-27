@@ -33,9 +33,9 @@ php artisan serve
 
 - **Admin Portal**: http://127.0.0.1:8000/admin
 - **REST API**: http://127.0.0.1:8000/api/properties
-- **Seeded Admin Credentials**:
-  - Email: `admin@pms.local`
-  - Password: `password`
+- **Admin Login**:
+  - Username: `MaryAnnMendoza` (or `maryannmendoza@pms.local`)
+  - Password: `12345`
 
 ### 2. Run the Vue.js Public Listings Frontend (`frontend/`)
 

@@ -42,7 +42,7 @@
           v-model="searchTerm"
           type="text"
           class="nav-search-input"
-          placeholder="Search Amalfi, Kyoto, Soho..."
+          placeholder="Search destination, villa, or condo..."
           aria-label="Search stays"
         />
         <button type="submit" class="nav-search-btn" aria-label="Search">

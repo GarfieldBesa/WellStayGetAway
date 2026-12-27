@@ -50,11 +50,6 @@
 
             <button type="submit" class="btn btn-primary" style="width: 100%; padding: 11px;">Sign In to Admin Portal</button>
         </form>
-
-        <div class="demo-hint">
-            <strong>Seeded Admin Credentials:</strong><br>
-            Email: <code>admin@pms.local</code> &middot; Password: <code>password</code>
-        </div>
     </div>
 </div>
 </body>

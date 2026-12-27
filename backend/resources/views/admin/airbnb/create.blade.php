@@ -138,7 +138,7 @@
                                     </div>
                                     <div class="field">
                                         <label style="font-size: 12px;">Guest Name (Optional)</label>
-                                        <input type="text" name="initial_blocks[{{ $idx }}][guest_name]" class="input" value="{{ $row['guest_name'] ?? '' }}" placeholder="e.g., Maria Santos">
+                                        <input type="text" name="initial_blocks[{{ $idx }}][guest_name]" class="input" value="{{ $row['guest_name'] ?? '' }}" placeholder="Guest name">
                                     </div>
                                     <button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.booked-row').remove()" title="Remove row">Remove</button>
                                 </div>
@@ -464,7 +464,7 @@
                 </div>
                 <div class="field">
                     <label style="font-size: 12px;">Guest Name (Optional)</label>
-                    <input type="text" name="initial_blocks[${idx}][guest_name]" class="input" placeholder="e.g., Maria Santos">
+                    <input type="text" name="initial_blocks[${idx}][guest_name]" class="input" placeholder="Guest name">
                 </div>
                 <button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.booked-row').remove()">Remove</button>
             `;

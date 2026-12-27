@@ -92,6 +92,7 @@ class PropertyController extends Controller
 
         $data['currency'] = ($data['currency'] ?? null) ?: 'PHP';
         $data['country'] = ($data['country'] ?? null) ?: 'Philippines';
+        $data['reviews_count'] = $data['reviews_count'] ?? 0;
         $data['user_id'] = $request->user()?->id;
         $data['is_featured'] = $request->boolean('is_featured');
         $data['amenities'] = array_values($data['amenities'] ?? []);

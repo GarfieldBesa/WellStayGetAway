@@ -32,7 +32,9 @@
             <div>
               <div class="detail-type">
                 {{ property.city }}<template v-if="property.state">, {{ property.state }}</template>
-                &middot; &#9733; {{ Number(property.rating || 4.95).toFixed(2) }} ({{ property.reviews_count || 24 }})
+                <template v-if="property.rating">
+                  &middot; &#9733; {{ Number(property.rating).toFixed(2) }}<template v-if="property.reviews_count > 0"> ({{ property.reviews_count }})</template>
+                </template>
               </div>
               <h1 class="detail-title">{{ property.title }}</h1>
               <p class="detail-address">{{ property.full_address }}</p>
@@ -194,7 +196,7 @@
                   v-model="form.name"
                   type="text"
                   class="input"
-                  placeholder="Jordan Taylor"
+                  placeholder="Full name"
                   required
                 />
                 <span v-if="fieldErrors.name" class="field-error">{{ fieldErrors.name[0] }}</span>
@@ -207,7 +209,7 @@
                   v-model="form.email"
                   type="email"
                   class="input"
-                  placeholder="jordan@example.com"
+                  placeholder="Email address"
                   required
                 />
                 <span v-if="fieldErrors.email" class="field-error">{{ fieldErrors.email[0] }}</span>
@@ -221,7 +223,7 @@
                     v-model="form.phone"
                     type="tel"
                     class="input"
-                    placeholder="(555) 234-5678"
+                    placeholder="+63 9XX XXX XXXX"
                   />
                 </div>
                 <div class="field">
