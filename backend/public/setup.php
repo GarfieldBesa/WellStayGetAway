@@ -175,6 +175,98 @@ ENV;
                 }
             }
 
+            if ($action === 'save_mail') {
+                if (! is_file($envFile)) {
+                    $errors[] = 'Cannot save mail settings yet: save Step 2 (MySQL .env) first.';
+                } else {
+                    $mailer = trim((string) ($_POST['mail_mailer'] ?? 'smtp'));
+                    if (! in_array($mailer, ['smtp', 'sendmail', 'log'], true)) {
+                        $mailer = 'smtp';
+                    }
+                    $mailScheme = trim((string) ($_POST['mail_scheme'] ?? ''));
+                    $mailHost = trim((string) ($_POST['mail_host'] ?? ''));
+                    $mailPort = trim((string) ($_POST['mail_port'] ?? '465'));
+                    $mailUser = trim((string) ($_POST['mail_username'] ?? ''));
+                    $mailPass = (string) ($_POST['mail_password'] ?? '');
+                    $mailFrom = trim((string) ($_POST['mail_from_address'] ?? 'no-reply@wellstaygetaway.com'));
+                    $mailInquiryTo = trim((string) ($_POST['mail_inquiry_to'] ?? 'maryann.mendoza@wellstaygetaway.com'));
+                    $sendmailPath = trim((string) ($_POST['mail_sendmail_path'] ?? '/usr/sbin/sendmail -t -i'));
+
+                    $raw = (string) file_get_contents($envFile);
+                    // Preserve existing MAIL_PASSWORD if left blank on save
+                    if ($mailPass === '' && preg_match('/^MAIL_PASSWORD=(.*)$/m', $raw, $pm)) {
+                        $existingPass = trim($pm[1], " \t\n\r\0\x0B\"'");
+                        if ($existingPass !== '' && $existingPass !== 'null') {
+                            $mailPass = $existingPass;
+                        }
+                    }
+
+                    $esc = static fn (string $v): string => '"'.str_replace(['\\', '"', '$'], ['\\\\', '\\"', '\\$'], $v).'"';
+
+                    $updates = [
+                        'MAIL_MAILER' => $mailer,
+                        'MAIL_SCHEME' => $mailScheme === '' ? 'null' : $mailScheme,
+                        'MAIL_HOST' => $mailHost === '' ? 'localhost' : $mailHost,
+                        'MAIL_PORT' => $mailPort === '' ? '465' : $mailPort,
+                        'MAIL_USERNAME' => $mailUser === '' ? 'null' : $esc($mailUser),
+                        'MAIL_PASSWORD' => $mailPass === '' ? 'null' : $esc($mailPass),
+                        'MAIL_FROM_ADDRESS' => $esc($mailFrom),
+                        'MAIL_INQUIRY_TO' => $esc($mailInquiryTo),
+                        'MAIL_SENDMAIL_PATH' => $esc($sendmailPath !== '' ? $sendmailPath : '/usr/sbin/sendmail -t -i'),
+                    ];
+
+                    foreach ($updates as $k => $val) {
+                        if (preg_match('/^'.preg_quote($k, '/').'=.*$/m', $raw)) {
+                            $raw = (string) preg_replace('/^'.preg_quote($k, '/').'=.*$/m', $k.'='.$val, $raw);
+                        } else {
+                            $raw = rtrim($raw)."\n".$k.'='.$val."\n";
+                        }
+                    }
+
+                    if (file_put_contents($envFile, $raw) === false) {
+                        $errors[] = 'Failed to update backend/.env with mail settings.';
+                    } else {
+                        @unlink($backendDir.'/bootstrap/cache/config.php');
+                        $messages[] = "Mail settings saved (MAIL_MAILER={$mailer}, recipient={$mailInquiryTo}) and config cache cleared! Click 'Send Test Email Now' below to verify delivery.";
+                    }
+                }
+            }
+
+            if ($action === 'test_mail') {
+                if (! is_file($vendorAutoload)) {
+                    $errors[] = 'Cannot send test email: backend/vendor/autoload.php is missing.';
+                } elseif (! is_file($envFile)) {
+                    $errors[] = 'Cannot send test email: backend/.env is missing.';
+                } else {
+                    try {
+                        @unlink($backendDir.'/bootstrap/cache/config.php');
+                        require_once $vendorAutoload;
+                        $app = require $backendDir.'/bootstrap/app.php';
+                        $kernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
+                        $kernel->bootstrap();
+
+                        $mailer = (string) config('mail.default');
+                        $recipient = (string) config('mail.inquiry_recipient', 'maryann.mendoza@wellstaygetaway.com');
+                        $from = (string) config('mail.from.address');
+
+                        if ($mailer === 'log') {
+                            $errors[] = 'MAIL_MAILER is currently set to "log" — emails are only written to storage/logs/laravel.log and NOT sent to an inbox. Change Mailer to "smtp" (or "sendmail") above and click Save Mail Settings first.';
+                        } else {
+                            Illuminate\Support\Facades\Mail::raw(
+                                "This is a live test email from WellStay GetAway (https://wellstaygetaway.com/).\n\nMailer: {$mailer}\nFrom: {$from}\nRecipient: {$recipient}\nSent at: ".date('Y-m-d H:i:s T'),
+                                function ($message) use ($recipient): void {
+                                    $message->to($recipient)
+                                        ->subject('WellStay GetAway — Test Inquiry Email');
+                                }
+                            );
+                            $messages[] = "Test email handed off cleanly via '{$mailer}' from {$from} to {$recipient}! Check Mary Ann's inbox (and Spam/Junk folder).";
+                        }
+                    } catch (Throwable $e) {
+                        $errors[] = 'Email sending FAILED: '.$e->getMessage();
+                    }
+                }
+            }
+
             if (in_array($action, ['migrate_seed', 'optimize_caches', 'clear_caches'], true)) {
                 if (! is_file($vendorAutoload)) {
                     $errors[] = 'Cannot run Artisan yet: backend/vendor/autoload.php is missing.';
@@ -268,12 +360,49 @@ $envDefaults = [
     'db_port' => '3306',
     'db_database' => '',
     'db_username' => '',
+    'mail_mailer' => 'log',
+    'mail_scheme' => 'smtps',
+    'mail_host' => 'localhost',
+    'mail_port' => '465',
+    'mail_username' => '',
+    'mail_from_address' => 'no-reply@wellstaygetaway.com',
+    'mail_inquiry_to' => 'maryann.mendoza@wellstaygetaway.com',
+    'mail_sendmail_path' => '/usr/sbin/sendmail -t -i',
 ];
 if (is_file($envFile)) {
     $rawEnv = (string) file_get_contents($envFile);
-    foreach (['APP_URL' => 'app_url', 'DB_HOST' => 'db_host', 'DB_PORT' => 'db_port', 'DB_DATABASE' => 'db_database', 'DB_USERNAME' => 'db_username'] as $k => $field) {
+    $map = [
+        'APP_URL' => 'app_url',
+        'DB_HOST' => 'db_host',
+        'DB_PORT' => 'db_port',
+        'DB_DATABASE' => 'db_database',
+        'DB_USERNAME' => 'db_username',
+        'MAIL_MAILER' => 'mail_mailer',
+        'MAIL_SCHEME' => 'mail_scheme',
+        'MAIL_HOST' => 'mail_host',
+        'MAIL_PORT' => 'mail_port',
+        'MAIL_USERNAME' => 'mail_username',
+        'MAIL_FROM_ADDRESS' => 'mail_from_address',
+        'MAIL_INQUIRY_TO' => 'mail_inquiry_to',
+        'MAIL_SENDMAIL_PATH' => 'mail_sendmail_path',
+    ];
+    foreach ($map as $k => $field) {
         if (preg_match('/^'.$k.'=(.*)$/m', $rawEnv, $m)) {
-            $envDefaults[$field] = trim($m[1], " \t\n\r\0\x0B\"'");
+            $val = trim($m[1], " \t\n\r\0\x0B\"'");
+            $envDefaults[$field] = $val === 'null' ? '' : $val;
+        }
+    }
+}
+
+$recentMailErrors = '';
+$logFile = $backendDir.'/storage/logs/laravel.log';
+if ($isAuthenticated && is_file($logFile)) {
+    $tail = @file_get_contents($logFile, false, null, max(0, (int) @filesize($logFile) - 16384));
+    if (is_string($tail) && $tail !== '') {
+        $lines = preg_split("/\r\n|\n|\r/", $tail) ?: [];
+        $matched = array_values(array_filter($lines, static fn (string $l): bool => stripos($l, 'mail') !== false || stripos($l, 'inquiry') !== false || stripos($l, 'smtp') !== false || stripos($l, 'sendmail') !== false));
+        if ($matched !== []) {
+            $recentMailErrors = implode("\n", array_slice($matched, -8));
         }
     }
 }
@@ -311,7 +440,7 @@ function h(string $v): string
         .grid { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:12px; }
         .col-2 { grid-column: span 2; }
         label { display:block; font-size:12.5px; font-weight:600; margin-bottom:5px; }
-        input { width:100%; padding:10px 12px; border:1px solid #d6d2c7; border-radius:8px; font-size:14px; font-family:inherit; }
+        input, select { width:100%; padding:10px 12px; border:1px solid #d6d2c7; border-radius:8px; font-size:14px; font-family:inherit; background:#fff; }
         .btn { display:inline-flex; align-items:center; gap:8px; padding:10px 18px; border-radius:999px; border:1px solid transparent; font-size:13.5px; font-weight:600; cursor:pointer; font-family:inherit; text-decoration:none; }
         .btn-dark { background:#171717; color:#fff; }
         .btn-outline { background:#fff; color:#171717; border-color:#d6d2c7; }
@@ -433,6 +562,84 @@ function h(string $v): string
                     <button type="submit" class="btn btn-dark">Test MySQL &amp; Save .env</button>
                 </div>
             </form>
+        </div>
+
+        <!-- Step 2B: Email & Inquiry Delivery -->
+        <div class="card">
+            <h2>Step 2B. Email &amp; Inquiry Delivery (SMTP / GoDaddy Mail)</h2>
+            <p>
+                Current Mailer in <code>backend/.env</code>: <strong><code><?= h($envDefaults['mail_mailer']) ?></code></strong>
+                <?php if ($envDefaults['mail_mailer'] === 'log'): ?>
+                    &mdash; <span style="color:var(--err); font-weight:600;">Emails are NOT being sent (log-only mode). Switch to <code>smtp</code> below!</span>
+                <?php endif; ?>
+            </p>
+            <p style="font-size:12.5px; background:#f8f7f3; border:1px solid var(--border); border-radius:8px; padding:10px 12px;">
+                <strong>GoDaddy cPanel Tips:</strong><br>
+                &bull; <strong>Option A (cPanel Email Account):</strong> Mailer = <code>smtp</code>, Host = <code>localhost</code> (or <code>mail.wellstaygetaway.com</code>), Port = <code>465</code>, Scheme = <code>smtps</code>, Username &amp; Password = your cPanel email mailbox.<br>
+                &bull; <strong>Option B (GoDaddy Shared Relay — no password):</strong> Mailer = <code>smtp</code>, Host = <code>relay-hosting.secureserver.net</code>, Port = <code>25</code>, Scheme = <em>(blank)</em>, Username/Password = <em>(blank)</em>.<br>
+                &bull; <strong>Microsoft 365 / Google Workspace:</strong> Also check <strong>cPanel &rarr; Email Routing</strong> is set to <strong>Remote Mail Exchanger</strong> so emails to <code>@wellstaygetaway.com</code> route outside cPanel.
+            </p>
+            <form method="POST" class="grid">
+                <input type="hidden" name="csrf" value="<?= h($csrfToken) ?>">
+                <input type="hidden" name="action" value="save_mail">
+
+                <div>
+                    <label for="mail_mailer">Mailer Driver *</label>
+                    <select id="mail_mailer" name="mail_mailer">
+                        <option value="smtp" <?= $envDefaults['mail_mailer'] === 'smtp' ? 'selected' : '' ?>>SMTP (Recommended)</option>
+                        <option value="sendmail" <?= $envDefaults['mail_mailer'] === 'sendmail' ? 'selected' : '' ?>>Sendmail (Server Local)</option>
+                        <option value="log" <?= $envDefaults['mail_mailer'] === 'log' ? 'selected' : '' ?>>Log Only (No real emails)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="mail_scheme">Encryption / Scheme</label>
+                    <select id="mail_scheme" name="mail_scheme">
+                        <option value="smtps" <?= $envDefaults['mail_scheme'] === 'smtps' ? 'selected' : '' ?>>smtps (SSL — Port 465)</option>
+                        <option value="smtp" <?= $envDefaults['mail_scheme'] === 'smtp' ? 'selected' : '' ?>>smtp (STARTTLS — Port 587)</option>
+                        <option value="" <?= $envDefaults['mail_scheme'] === '' ? 'selected' : '' ?>>None (Unencrypted — Port 25 Relay)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="mail_host">SMTP Host</label>
+                    <input id="mail_host" type="text" name="mail_host" value="<?= h($envDefaults['mail_host']) ?>" placeholder="localhost or relay-hosting.secureserver.net">
+                </div>
+                <div>
+                    <label for="mail_port">SMTP Port</label>
+                    <input id="mail_port" type="text" name="mail_port" value="<?= h($envDefaults['mail_port']) ?>" placeholder="465, 587, or 25">
+                </div>
+                <div>
+                    <label for="mail_username">SMTP Username (optional for port 25 relay)</label>
+                    <input id="mail_username" type="text" name="mail_username" value="<?= h($envDefaults['mail_username']) ?>" placeholder="no-reply@wellstaygetaway.com">
+                </div>
+                <div>
+                    <label for="mail_password">SMTP Password (leave blank to keep existing)</label>
+                    <input id="mail_password" type="password" name="mail_password" placeholder="Mailbox or SMTP password">
+                </div>
+                <div>
+                    <label for="mail_from_address">From Email Address *</label>
+                    <input id="mail_from_address" type="email" name="mail_from_address" value="<?= h($envDefaults['mail_from_address']) ?>" required>
+                </div>
+                <div>
+                    <label for="mail_inquiry_to">Inquiry Recipient Email *</label>
+                    <input id="mail_inquiry_to" type="email" name="mail_inquiry_to" value="<?= h($envDefaults['mail_inquiry_to']) ?>" required>
+                </div>
+                <div class="col-2 row">
+                    <button type="submit" class="btn btn-dark">Save Mail Settings</button>
+                </div>
+            </form>
+
+            <form method="POST" style="margin-top:12px;">
+                <input type="hidden" name="csrf" value="<?= h($csrfToken) ?>">
+                <input type="hidden" name="action" value="test_mail">
+                <button type="submit" class="btn btn-outline">Send Test Email Now &rarr; <?= h($envDefaults['mail_inquiry_to']) ?></button>
+            </form>
+
+            <?php if ($recentMailErrors !== ''): ?>
+                <div style="margin-top:12px;">
+                    <div style="font-size:12px; font-weight:600; color:var(--muted);">Recent mail-related lines from <code>storage/logs/laravel.log</code>:</div>
+                    <pre><?= h($recentMailErrors) ?></pre>
+                </div>
+            <?php endif; ?>
         </div>
 
         <!-- Step 3: Migrate, Seed & Cache -->
