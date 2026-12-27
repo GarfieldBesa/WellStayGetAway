@@ -12,7 +12,7 @@
         <div class="auth-brand">
             <div class="brand-mark" style="background: #f4df6d; color: #171717;">WS</div>
             <div>
-                <div style="font-weight: 700; font-size: 16px;">Well Stay Get Aways</div>
+                <div style="font-weight: 700; font-size: 16px;">WellStay GetAway</div>
                 <div style="font-size: 12px; color: var(--text-muted);">Property Management System &middot; Admin Portal</div>
             </div>
         </div>

@@ -18,7 +18,7 @@
             <div>
                 <div style="font-weight: 700; font-size: 14.5px; color: #171717;">Hidden From Public Storefront &middot; Calendar Sync Only</div>
                 <div style="font-size: 13px; color: var(--text-muted);">
-                    Properties listed here <strong>never appear</strong> on the public Well Stay Get Aways website. Copy each property's <strong>Outbound .ics URL</strong> into Airbnb, Agoda, Booking.com, and other OTAs to keep all calendars blocked automatically.
+                    Properties listed here <strong>never appear</strong> on the public WellStay GetAway website. Copy each property's <strong>Outbound .ics URL</strong> into Airbnb, Agoda, Booking.com, and other OTAs to keep all calendars blocked automatically.
                 </div>
             </div>
             <a href="{{ route('admin.calendar.master', ['scope' => 'ota_only']) }}" class="btn btn-secondary btn-sm">

@@ -105,7 +105,7 @@
       </template>
       <template v-else>
         <h3>No stays published yet</h3>
-        <p>Properties published from the Well Stay Get Aways Admin Portal will appear here automatically.</p>
+        <p>Properties published from the WellStay GetAway Admin Portal will appear here automatically.</p>
       </template>
     </div>
 

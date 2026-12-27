@@ -13,7 +13,7 @@
             <a href="{{ route('admin.dashboard') }}" class="sidebar-brand">
                 <div class="brand-mark" style="background: #f4df6d; color: #171717;">WS</div>
                 <div>
-                    <div class="sidebar-brand-title">Well Stay Get Aways</div>
+                    <div class="sidebar-brand-title">WellStay GetAway</div>
                     <div class="sidebar-brand-sub">Laravel Admin Portal</div>
                 </div>
             </a>

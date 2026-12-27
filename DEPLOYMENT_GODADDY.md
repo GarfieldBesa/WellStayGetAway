@@ -1,4 +1,4 @@
-# Deploying Well Stay Get Aways to GoDaddy cPanel (Git Version Control + MySQL)
+# Deploying WellStay GetAway to GoDaddy cPanel (Git Version Control + MySQL)
 
 This project is pre-configured for **Single-Domain GoDaddy Shared Hosting** (`https://wellstaygetaway.com/`):
 

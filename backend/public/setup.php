@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Well Stay Get Aways — Browser-Based Setup Installer (No SSH / Terminal Required)
+ * WellStay GetAway — Browser-Based Setup Installer (No SSH / Terminal Required)
  *
  * Security:
  *  - Locked until you create `backend/.setup-token` via cPanel File Manager containing your chosen secret passcode.
@@ -122,7 +122,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $escapedPass = str_replace(['\\', '"', '$'], ['\\\\', '\\"', '\\$'], $dbPass);
 
                         $envContent = <<<ENV
-APP_NAME="Well Stay Get Aways"
+APP_NAME="WellStay GetAway"
 APP_ENV=production
 APP_KEY={$appKey}
 APP_DEBUG=false
@@ -287,7 +287,7 @@ function h(string $v): string
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Well Stay Get Aways — GoDaddy Browser Setup</title>
+    <title>WellStay GetAway — GoDaddy Browser Setup</title>
     <style>
         :root { --bg:#faf9f6; --surface:#fff; --ink:#171717; --muted:#5c584f; --border:#eae7e0; --gold:#f4df6d; --ok:#059669; --err:#dc2626; }
         * { box-sizing: border-box; }
@@ -327,7 +327,7 @@ function h(string $v): string
         <div class="brand">
             <div class="mark">WS</div>
             <div>
-                <h1>Well Stay Get Aways &mdash; Browser Setup</h1>
+                <h1>WellStay GetAway &mdash; Browser Setup</h1>
                 <div style="font-size:12px; color:var(--muted);">GoDaddy cPanel Installer (No SSH / Terminal Required)</div>
             </div>
         </div>

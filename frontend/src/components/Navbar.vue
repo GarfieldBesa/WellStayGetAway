@@ -15,7 +15,7 @@
               <line x1="3" y1="16.5" x2="17" y2="16.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
             </svg>
           </span>
-          <span class="brand-name">Well Stay Get Aways</span>
+          <span class="brand-name">WellStay GetAway</span>
         </RouterLink>
 
         <nav class="nav-links" aria-label="Primary">

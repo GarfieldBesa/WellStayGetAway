@@ -10,8 +10,8 @@ Thumbs.db
 .env.local
 backend/.env
 backend/.setup-token
-backend/vendor.zip
-vendor.zip
+backend/vendor.zip*
+vendor.zip*
 frontend/.env
 frontend/.env.local
 

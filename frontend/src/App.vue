@@ -7,7 +7,7 @@
     <footer class="site-footer">
       <div class="container footer-inner">
         <div class="footer-note">
-          Well Stay Get Aways Property Management &middot; Curated Global Portfolio
+          WellStay GetAway Property Management &middot; Curated Global Portfolio
         </div>
         <div class="footer-links">
           <RouterLink to="/">Guest Support</RouterLink>
